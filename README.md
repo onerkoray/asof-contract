@@ -10,7 +10,7 @@ pricing, insurance, and other applications.
 
 ## Quick start
 
-[Download v0.1.0](https://github.com/onerkoray/asof-contract/releases/tag/v0.1.0) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
+[Download v0.2.0](https://github.com/onerkoray/asof-contract/releases/tag/v0.2.0) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
 
 With Rust 1.89 or later, run from a checkout:
 
@@ -63,7 +63,7 @@ Exit code 2 indicates invalid command-line usage.
 
 ## Guard a historical snapshot
 
-The development version's `guard` command compares a baseline CSV with
+The `guard` command compares a baseline CSV with
 a candidate CSV across an effective date range at one knowledge date:
 
 ```sh

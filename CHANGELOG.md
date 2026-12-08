@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Add a history guard that compares two rule files over an effective date
   range at a fixed knowledge date and fails CI when past values change.
