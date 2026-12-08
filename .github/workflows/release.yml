@@ -1,6 +1,7 @@
 name: Draft release
 
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 
@@ -22,25 +23,47 @@ jobs:
         include:
           - { os: ubuntu-24.04, platform: linux-x86_64, binary: asof-contract }
           - { os: windows-2025, platform: windows-x86_64, binary: asof-contract.exe }
-          - { os: macos-15, platform: macos-aarch64, binary: asof-contract }
+          # Apple Silicon runners are often out of capacity, so arm64 is
+          # cross-compiled on the Intel runner and run by the job below.
+          - { os: macos-15-intel, platform: macos-aarch64, binary: asof-contract, target: aarch64-apple-darwin }
           - { os: macos-15-intel, platform: macos-x86_64, binary: asof-contract }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build and test
+        if: ${{ !matrix.target }}
         run: |
           rustup toolchain install 1.89.0 --profile minimal
           cargo +1.89.0 test --release --locked
           cargo +1.89.0 build --release --locked
+      - name: Cross-compile and check the architecture
+        if: ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+          BINARY: ${{ matrix.binary }}
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.89.0 --profile minimal --target "$TARGET"
+          cargo +1.89.0 build --release --locked --target "$TARGET"
+          [[ "$(lipo -archs "target/$TARGET/release/$BINARY")" == arm64 ]]
+          mkdir -p target/release
+          cp "target/$TARGET/release/$BINARY" target/release/
       - name: Verify version and package
         shell: bash
         env:
           BINARY: ${{ matrix.binary }}
           PLATFORM: ${{ matrix.platform }}
+          TARGET: ${{ matrix.target }}
         run: |
-          version="$(target/release/$BINARY --version)"
-          if [[ "$version" != "asof-contract ${GITHUB_REF_NAME#v}" ]]; then
+          if [[ -n "$TARGET" ]]; then
+            # Cannot run a cross-compiled binary here; read the crate version.
+            version="asof-contract $(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          else
+            version="$("target/release/$BINARY" --version)"
+          fi
+          echo "$version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$version" != "asof-contract ${GITHUB_REF_NAME#v}" ]]; then
             printf 'Tag %s does not match CLI version %s\n' "$GITHUB_REF_NAME" "$version" >&2
             exit 1
           fi
@@ -48,6 +71,7 @@ jobs:
           cp "target/release/$BINARY" LICENSE README.md staging/
           tar -czf "dist/asof-contract-$GITHUB_REF_NAME-$PLATFORM.tar.gz" -C staging .
       - name: Smoke-test the unpacked CLI
+        if: ${{ !matrix.target }}
         shell: bash
         env:
           BINARY: ${{ matrix.binary }}
@@ -57,7 +81,9 @@ jobs:
           mkdir -p target/release-smoke
           tar -xzf "dist/asof-contract-$GITHUB_REF_NAME-$PLATFORM.tar.gz" -C target/release-smoke
           cli="./target/release-smoke/$BINARY"
-          [[ "$("$cli" --version)" == "asof-contract ${GITHUB_REF_NAME#v}" ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$("$cli" --version)" == "asof-contract ${GITHUB_REF_NAME#v}" ]]
+          fi
 
           guard=(guard examples/retroactive-before.csv examples/retroactive.csv
             --from 2025-07-01 --until 2026-01-01)
@@ -73,8 +99,43 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  apple-silicon:
+    name: Smoke-test the arm64 package on Apple Silicon
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: asof-contract-macos-aarch64
+          path: dist
+      - name: Unpack and run
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p smoke
+          tar -xzf dist/*.tar.gz -C smoke
+          cli=./smoke/asof-contract
+          version="$("$cli" --version)"
+          echo "$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$version" == "asof-contract ${GITHUB_REF_NAME#v}" ]]
+          fi
+          guard=(guard examples/retroactive-before.csv examples/retroactive.csv
+            --from 2025-07-01 --until 2026-01-01)
+          "$cli" "${guard[@]}" --known-on 2025-08-14 > preserved.md
+          grep -Fx 'No historical value or unit changes.' preserved.md
+          status=0
+          "$cli" "${guard[@]}" --known-on 2025-08-15 > changed.md || status=$?
+          [[ "$status" -eq 3 ]]
+          grep -Fx '| starter-plan | 2025-07-01 | 2026-01-01 | 19.00 USD/month | 20.00 USD/month |' changed.md
+
   draft:
     name: Verify packages and create draft
+    if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
