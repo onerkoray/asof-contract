@@ -10,7 +10,7 @@ pricing, insurance, and other applications.
 
 ## Quick start
 
-[Download v0.1.0](https://github.com/onerkoray/asof-contract/releases/tag/v0.1.0) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
+[Download v0.2.0](https://github.com/onerkoray/asof-contract/releases/tag/v0.2.0) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
 
 With Rust 1.89 or later, run from a checkout:
 
@@ -60,6 +60,42 @@ starter-plan,2025-07-01,,2025-08-15,,20.00,USD/month,synthetic:2025-08-15
 A missing value is `null` in JSON comparisons. A difference is a successful
 comparison. Exit code 1 indicates an input, validation, or lookup failure.
 Exit code 2 indicates invalid command-line usage.
+
+## Guard a historical snapshot
+
+The `guard` command compares a baseline CSV with
+a candidate CSV across an effective date range at one knowledge date:
+
+```sh
+asof-contract guard examples/retroactive-before.csv examples/retroactive.csv \
+  --from 2025-07-01 --until 2026-01-01 --known-on 2025-08-14
+```
+
+The range starts at `--from` and stops before `--until`. The command detects
+added or removed values as well as changes to their text or unit. Source
+metadata and row splits that preserve the same visible values are ignored.
+It reports the changed intervals in Markdown or with `--format json`.
+JSON uses `null` for a value missing from either file.
+
+The example passes because the 15 August correction preserves the
+information known on 14 August. Moving `--known-on` to 15 August produces
+a change and exits with **code 3**. Codes 1 and 2 retain the meanings above.
+
+For a pull request, compare the base commit's CSV with the proposed CSV.
+The checkout must have the base commit available. This step reports the
+result in the job summary and preserves the guard's exit code:
+
+```yaml
+- name: Protect the published snapshot
+  shell: bash
+  env:
+    BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  run: |
+    git show "$BASE_SHA:rules.csv" > "$RUNNER_TEMP/baseline.csv"
+    asof-contract guard "$RUNNER_TEMP/baseline.csv" rules.csv \
+      --from 2025-07-01 --until 2026-01-01 --known-on 2025-08-14 \
+      >> "$GITHUB_STEP_SUMMARY"
+```
 
 ## GitHub Actions
 

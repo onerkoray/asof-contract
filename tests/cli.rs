@@ -160,3 +160,115 @@ fn distinguishes_invalid_dates_from_missing_rule() {
     assert_eq!(missing.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&missing.stderr).contains("no rule"));
 }
+
+#[test]
+fn history_guard_preserves_the_original_snapshot() {
+    let mut args = [
+        "guard",
+        "examples/retroactive-before.csv",
+        RETROACTIVE,
+        "--from",
+        "2025-06-30",
+        "--until",
+        "2026-01-01",
+        "--known-on",
+        "2025-08-14",
+        "--format",
+        "json",
+    ];
+    let report = json(&args);
+    assert!(report["changes"].as_array().unwrap().is_empty());
+
+    args[8] = "2025-08-15";
+    let output = cli(&args);
+    assert_eq!(output.status.code(), Some(3));
+    assert!(output.stderr.is_empty());
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        report["changes"],
+        serde_json::json!([{
+            "key": "starter-plan",
+            "valid_from": "2025-07-01",
+            "valid_until": "2026-01-01",
+            "baseline": {"value": "19.00", "unit": "USD/month"},
+            "candidate": {"value": "20.00", "unit": "USD/month"}
+        }])
+    );
+}
+
+#[test]
+fn history_guard_combines_adjacent_changes_and_detects_unit_changes() {
+    let output = cli(&[
+        "guard",
+        "examples/retroactive-before.csv",
+        "tests/fixtures/guard-split.csv",
+        "--from",
+        "2025-08-15",
+        "--until",
+        "2025-12-01",
+        "--known-on",
+        "2025-08-14",
+    ]);
+    assert_eq!(output.status.code(), Some(3));
+    let table = String::from_utf8(output.stdout).unwrap();
+    let rows: Vec<_> = table
+        .lines()
+        .filter(|line| line.starts_with("| starter-plan"))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            "| starter-plan | 2025-08-15 | 2025-11-01 | 19.00 USD/month | 20.00 USD/month |",
+            "| starter-plan | 2025-11-01 | 2025-12-01 | 19.00 USD/month | 19.00 USD/year |",
+        ]
+    );
+}
+
+#[test]
+fn history_guard_detects_added_and_removed_keys_inside_the_window() {
+    let output = cli(&[
+        "guard",
+        BORDRO,
+        RETROACTIVE,
+        "--from",
+        "2023-06-30",
+        "--until",
+        "2025-07-02",
+        "--known-on",
+        "2026-12-08",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(output.status.code(), Some(3));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let changes = report["changes"].as_array().unwrap();
+    assert_eq!(changes.len(), 7);
+    assert_eq!(changes[0]["key"], "minimum-wage-gross");
+    assert_eq!(changes[0]["valid_from"], "2023-06-30");
+    assert_eq!(changes[0]["valid_until"], "2023-07-01");
+    assert!(changes[0]["candidate"].is_null());
+    assert_eq!(changes[1]["baseline"]["value"], "13414.50");
+    assert_eq!(changes[1]["valid_until"], "2024-01-01");
+    assert_eq!(changes[6]["key"], "starter-plan");
+    assert_eq!(changes[6]["valid_from"], "2025-07-01");
+    assert_eq!(changes[6]["valid_until"], "2025-07-02");
+    assert!(changes[6]["baseline"].is_null());
+    assert_eq!(changes[6]["candidate"]["value"], "20.00");
+}
+
+#[test]
+fn history_guard_rejects_an_empty_window() {
+    let output = cli(&[
+        "guard",
+        BORDRO,
+        BORDRO,
+        "--from",
+        "2023-07-01",
+        "--until",
+        "2023-07-01",
+        "--known-on",
+        "2026-12-08",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--until must follow --from"));
+}

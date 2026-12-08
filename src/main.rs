@@ -1,9 +1,11 @@
 use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
 
 use clap::{Parser, Subcommand, ValueEnum};
+use history::GuardReport;
 use serde::Serialize;
-use time_rules::{Catalog, Day, Rule};
+use time_rules::{Catalog, Day, Rule, RuleValue};
 
+mod history;
 mod time_rules;
 
 #[derive(Parser)]
@@ -37,6 +39,22 @@ enum Command {
         on: Day,
         #[arg(long)]
         known_on: Day,
+    },
+    /// Fail if a candidate rewrites values or units at a fixed knowledge date.
+    Guard {
+        baseline: PathBuf,
+        candidate: PathBuf,
+        /// Include effective dates starting here.
+        #[arg(long)]
+        from: Day,
+        /// Stop before this effective date.
+        #[arg(long)]
+        until: Day,
+        /// Evaluate both files using the same knowledge date.
+        #[arg(long)]
+        known_on: Day,
+        #[arg(long, value_enum, default_value_t = Format::Markdown)]
+        format: Format,
     },
     /// Compare values between two effective dates.
     Diff {
@@ -77,7 +95,7 @@ struct Comparison<'a> {
     changes: Vec<Change<'a>>,
 }
 
-fn run(command: Command) -> Result<(), String> {
+fn run(command: Command) -> Result<ExitCode, String> {
     match command {
         Command::Check {
             file,
@@ -110,6 +128,30 @@ fn run(command: Command) -> Result<(), String> {
                 serde_json::to_string_pretty(rule).map_err(|err| err.to_string())?
             );
         }
+        Command::Guard {
+            baseline,
+            candidate,
+            from,
+            until,
+            known_on,
+            format,
+        } => {
+            let baseline = Catalog::load(&baseline)?;
+            let candidate = Catalog::load(&candidate)?;
+            let report = history::compare(&baseline, &candidate, from, until, known_on)?;
+            match format {
+                Format::Json => println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|err| err.to_string())?
+                ),
+                Format::Markdown => print_guard_markdown(&report),
+            }
+            return Ok(if report.changes.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(3)
+            });
+        }
         Command::Diff {
             file,
             before,
@@ -125,13 +167,13 @@ fn run(command: Command) -> Result<(), String> {
                 .filter_map(|(key, rules)| {
                     let old = time_rules::visible(rules, before, known_on);
                     let new = time_rules::visible(rules, after, after_known_on);
-                    let old_value = old.map(|r| (&r.value, &r.unit));
-                    let new_value = new.map(|r| (&r.value, &r.unit));
-                    (old_value != new_value).then_some(Change {
-                        key,
-                        before: old,
-                        after: new,
-                    })
+                    (old.map(Rule::value_and_unit) != new.map(Rule::value_and_unit)).then_some(
+                        Change {
+                            key,
+                            before: old,
+                            after: new,
+                        },
+                    )
                 })
                 .collect();
             let diff = Comparison {
@@ -150,7 +192,7 @@ fn run(command: Command) -> Result<(), String> {
             }
         }
     }
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
 
 fn markdown_text(input: &str) -> String {
@@ -167,10 +209,10 @@ fn markdown_text(input: &str) -> String {
     escaped
 }
 
-fn markdown_value(rule: Option<&Rule>) -> String {
-    rule.map_or_else(
+fn markdown_value(value: Option<RuleValue<'_>>) -> String {
+    value.map_or_else(
         || "—".to_owned(),
-        |r| format!("{} {}", markdown_text(&r.value), markdown_text(&r.unit)),
+        |r| format!("{} {}", markdown_text(r.value), markdown_text(r.unit)),
     )
 }
 
@@ -189,15 +231,38 @@ fn print_markdown(diff: &Comparison<'_>) {
         println!(
             "| {} | {} | {} |",
             markdown_text(change.key),
-            markdown_value(change.before),
-            markdown_value(change.after)
+            markdown_value(change.before.map(Rule::value_and_unit)),
+            markdown_value(change.after.map(Rule::value_and_unit))
+        );
+    }
+}
+
+fn print_guard_markdown(report: &GuardReport<'_>) {
+    println!("### History guard\n");
+    println!(
+        "Effective range {} to {} (exclusive), as known on {}\n",
+        report.from, report.until, report.known_on
+    );
+    if report.changes.is_empty() {
+        println!("No historical value or unit changes.");
+        return;
+    }
+    println!("| Key | From | Until (exclusive) | Baseline | Candidate |\n|---|---|---|---|---|");
+    for change in &report.changes {
+        println!(
+            "| {} | {} | {} | {} | {} |",
+            markdown_text(change.key),
+            change.valid_from,
+            change.valid_until,
+            markdown_value(change.baseline),
+            markdown_value(change.candidate)
         );
     }
 }
 
 fn main() -> ExitCode {
     match run(Cli::parse().command) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(message) => {
             eprintln!("asof-contract: {message}");
             ExitCode::FAILURE

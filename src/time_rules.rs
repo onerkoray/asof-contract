@@ -51,15 +51,21 @@ impl fmt::Display for Day {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+pub struct RuleValue<'a> {
+    pub value: &'a str,
+    pub unit: &'a str,
+}
+
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Rule {
     key: String,
-    valid_from: Day,
-    valid_until: Option<Day>,
+    pub valid_from: Day,
+    pub valid_until: Option<Day>,
     known_from: Day,
     known_until: Option<Day>,
-    pub value: String,
-    pub unit: String,
+    value: String,
+    unit: String,
     source: String,
     #[serde(skip)]
     row: u64,
@@ -81,7 +87,14 @@ impl Rule {
         validate_end("known", self.row, self.known_from, self.known_until)
     }
 
-    fn known_on(&self, day: Day) -> bool {
+    pub fn value_and_unit(&self) -> RuleValue<'_> {
+        RuleValue {
+            value: &self.value,
+            unit: &self.unit,
+        }
+    }
+
+    pub fn known_on(&self, day: Day) -> bool {
         self.known_from <= day && before_end(day, self.known_until)
     }
 }
@@ -175,7 +188,11 @@ impl Catalog {
     }
 
     pub fn get(&self, key: &str, on: Day, known_on: Day) -> Option<&Rule> {
-        visible(self.by_key.get(key)?, on, known_on)
+        visible(self.rules(key), on, known_on)
+    }
+
+    pub fn rules(&self, key: &str) -> &[Rule] {
+        self.by_key.get(key).map_or(&[], Vec::as_slice)
     }
 
     pub fn groups(&self) -> impl Iterator<Item = (&str, &[Rule])> {

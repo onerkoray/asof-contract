@@ -30,3 +30,8 @@ The synthetic `retroactive.csv` sets a 19.00 USD monthly price effective
 the same effective date. A July lookup made with an August 14
 knowledge date returns the original price. From August 15 it returns the
 corrected price.
+
+Use `retroactive-before.csv` as the baseline snapshot before that
+correction. The history guard accepts the revised CSV at an August 14
+knowledge date because it still returns the original price for July.
+At an August 15 knowledge date, the two snapshots differ.

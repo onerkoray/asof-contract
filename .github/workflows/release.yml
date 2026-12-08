@@ -47,6 +47,26 @@ jobs:
           mkdir -p dist staging
           cp "target/release/$BINARY" LICENSE README.md staging/
           tar -czf "dist/asof-contract-$GITHUB_REF_NAME-$PLATFORM.tar.gz" -C staging .
+      - name: Smoke-test the unpacked CLI
+        shell: bash
+        env:
+          BINARY: ${{ matrix.binary }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          mkdir -p target/release-smoke
+          tar -xzf "dist/asof-contract-$GITHUB_REF_NAME-$PLATFORM.tar.gz" -C target/release-smoke
+          cli="./target/release-smoke/$BINARY"
+          [[ "$("$cli" --version)" == "asof-contract ${GITHUB_REF_NAME#v}" ]]
+
+          guard=(guard examples/retroactive-before.csv examples/retroactive.csv
+            --from 2025-07-01 --until 2026-01-01)
+          "$cli" "${guard[@]}" --known-on 2025-08-14 > target/release-smoke/preserved.md
+          grep -Fx 'No historical value or unit changes.' target/release-smoke/preserved.md
+          status=0
+          "$cli" "${guard[@]}" --known-on 2025-08-15 > target/release-smoke/changed.md || status=$?
+          [[ "$status" -eq 3 ]]
+          grep -Fx '| starter-plan | 2025-07-01 | 2026-01-01 | 19.00 USD/month | 20.00 USD/month |' target/release-smoke/changed.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: asof-contract-${{ matrix.platform }}
