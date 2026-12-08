@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The CLI is now built on a library crate (`asof_contract`) with
+  `Catalog::from_reader` for in-memory tables.
+- Property tests check lookups against a brute-force reading of random
+  valid tables, self-comparison never drifting, single-value changes always
+  caught by the guard, day round trips, and one SVG rectangle per row.
 - `explain` lists every row of a key with the reason it did or did not
   answer a lookup (Markdown or JSON).
 - `timeline` shows a key's bitemporal history as Markdown, JSON or an SVG

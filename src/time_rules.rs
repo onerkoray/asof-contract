@@ -161,7 +161,14 @@ impl Catalog {
     }
 
     fn read(path: &Path) -> Result<Self, String> {
-        let mut reader = csv::Reader::from_path(path).map_err(|err| err.to_string())?;
+        let file = std::fs::File::open(path).map_err(|err| err.to_string())?;
+        Self::from_reader(file)
+    }
+
+    /// Reads a rule table from CSV text, with the same validation as
+    /// [`Catalog::load`].
+    pub fn from_reader(input: impl std::io::Read) -> Result<Self, String> {
+        let mut reader = csv::Reader::from_reader(input);
         let headers = reader.headers().map_err(|err| err.to_string())?;
         if headers.len() != HEADERS.len()
             || !HEADERS.iter().all(|h| headers.iter().any(|v| v == *h))
