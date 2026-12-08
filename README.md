@@ -10,7 +10,7 @@ pricing, insurance, and other applications.
 
 ## Quick start
 
-[Download v0.2.0](https://github.com/onerkoray/asof-contract/releases/tag/v0.2.0) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
+[Download v0.3.0](https://github.com/onerkoray/asof-contract/releases/tag/v0.3.0) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
 
 With Rust 1.89 or later, run from a checkout:
 
@@ -179,7 +179,7 @@ job or be handled.
 - uses: actions/checkout@v7
   with:
     fetch-depth: 0
-- uses: onerkoray/asof-contract@v0.2.0
+- uses: onerkoray/asof-contract@v0.3.0
   with:
     args: check rules.csv --cover-from 2025-01-01 --cover-until 2026-01-01 --known-on 2025-08-15
 ```

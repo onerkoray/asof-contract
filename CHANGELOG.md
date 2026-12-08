@@ -1,11 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - `export` writes the table as SQL (PostgreSQL, SQLite, MySQL/MariaDB, SQL
   Server) with keys, interval checks and the canonical as-of query;
   `--enforce-overlap` adds a PostgreSQL exclusion constraint.
-
 - `lint` reports mixed units, effective gaps, withdrawn values and
   corrections later than `--max-retroactive-days`; exits 4 on findings,
   `--allow` skips a check.

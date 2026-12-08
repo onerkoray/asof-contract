@@ -66,12 +66,16 @@ jobs:
       - name: Install and check through the action
         uses: ./
         with:
+          # A published release: the default points at the version being
+          # released, which exists only once its tag is pushed.
+          version: v0.2.0
           args: check examples/bordro-2023.csv --cover-from 2023-01-01 --cover-until 2024-01-01 --known-on 2026-12-08
       - name: Guard that must find a change
         id: changed
         continue-on-error: true
         uses: ./
         with:
+          version: v0.2.0
           args: guard examples/retroactive-before.csv examples/retroactive.csv --from 2025-07-01 --until 2026-01-01 --known-on 2025-08-15
       - name: The guard exited 3
         shell: bash
