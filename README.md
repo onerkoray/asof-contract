@@ -153,7 +153,7 @@ keeps the command's code, so a guard that finds a change (3) can fail the
 job or be handled.
 
 ```yaml
-- uses: actions/checkout@v6
+- uses: actions/checkout@v7
   with:
     fetch-depth: 0
 - uses: onerkoray/asof-contract@v0.2.0
