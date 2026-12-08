@@ -4,6 +4,11 @@ Use GitHub Issues for bugs and feature requests. Include the CLI version,
 the command, and a small synthetic CSV with expected and actual results.
 Use the [security policy](SECURITY.md) for private reports.
 
+Issues and pull requests in English are welcome. Fork the repository,
+create a branch for your change, and open a pull request against main.
+Describe the change, include verification results, and address review
+feedback before merging.
+
 Use Rust 1.89 or later. From a checkout, run:
 
 ```sh

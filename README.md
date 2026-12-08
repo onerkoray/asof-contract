@@ -9,6 +9,8 @@ pricing, insurance, and other applications.
 
 ## Quick start
 
+[Download v0.1.0](https://github.com/onerkoray/asof-contract/releases/tag/v0.1.0) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
+
 With Rust 1.89 or later, run from a checkout:
 
 ```sh
