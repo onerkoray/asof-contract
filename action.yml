@@ -1,0 +1,87 @@
+name: asof-contract
+description: Check effective-dated rule tables and guard their history in CI
+author: Koray Öner
+branding:
+  icon: clock
+  color: blue
+
+inputs:
+  version:
+    description: Release to install, such as v0.2.0
+    required: false
+    default: v0.2.0
+  args:
+    description: >-
+      Arguments for one asof-contract command, such as
+      "check rules.csv". Leave empty to install the CLI only.
+    required: false
+    default: ""
+  summary:
+    description: Append the command's output to the job summary ("true" or "false")
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: Exit code of the command (0 ok, 1 input error, 2 usage error, 3 guard found a change)
+    value: ${{ steps.run.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install asof-contract
+      shell: bash
+      env:
+        ASOF_VERSION: ${{ inputs.version }}
+        RUNNER_OS_NAME: ${{ runner.os }}
+        RUNNER_ARCH_NAME: ${{ runner.arch }}
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS_NAME/$RUNNER_ARCH_NAME" in
+          Linux/X64) platform=linux-x86_64 ;;
+          macOS/ARM64) platform=macos-aarch64 ;;
+          macOS/X64) platform=macos-x86_64 ;;
+          Windows/X64) platform=windows-x86_64 ;;
+          *) echo "::error::asof-contract has no build for $RUNNER_OS_NAME/$RUNNER_ARCH_NAME"; exit 1 ;;
+        esac
+        if [[ ! "$ASOF_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::version must look like v1.2.3, got '$ASOF_VERSION'"
+          exit 1
+        fi
+        dir="$RUNNER_TEMP/asof-contract-$ASOF_VERSION"
+        mkdir -p "$dir"
+        base="https://github.com/onerkoray/asof-contract/releases/download/$ASOF_VERSION"
+        archive="asof-contract-$ASOF_VERSION-$platform.tar.gz"
+        curl --fail --silent --show-error --location --retry 3 -o "$dir/$archive" "$base/$archive"
+        curl --fail --silent --show-error --location --retry 3 -o "$dir/SHA256SUMS" "$base/SHA256SUMS"
+        (
+          cd "$dir"
+          grep " $archive\$" SHA256SUMS > expected.sha256
+          if command -v sha256sum > /dev/null; then sha256sum --check expected.sha256; else shasum -a 256 --check expected.sha256; fi
+          tar -xzf "$archive"
+        )
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/asof-contract" --version
+
+    - name: Run asof-contract
+      id: run
+      if: inputs.args != ''
+      shell: bash
+      env:
+        ASOF_ARGS: ${{ inputs.args }}
+        ASOF_SUMMARY: ${{ inputs.summary }}
+      run: |
+        set -uo pipefail
+        # Split like a shell would, quotes included, without evaluating anything.
+        # (A read loop rather than mapfile: macOS ships bash 3.2.)
+        args=()
+        while IFS= read -r arg; do args+=("$arg"); done < <(printf '%s' "$ASOF_ARGS" | xargs -n1 printf '%s\n')
+        out="$RUNNER_TEMP/asof-contract-output.md"
+        status=0
+        asof-contract "${args[@]}" > "$out" || status=$?
+        cat "$out"
+        if [[ "$ASOF_SUMMARY" == "true" ]]; then
+          cat "$out" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        echo "exit-code=$status" >> "$GITHUB_OUTPUT"
+        exit "$status"
