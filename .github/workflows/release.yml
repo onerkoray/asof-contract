@@ -32,6 +32,7 @@ jobs:
         run: |
           rustup toolchain install 1.89.0 --profile minimal
           cargo +1.89.0 test --release --locked
+          cargo +1.89.0 build --release --locked
       - name: Verify version and package
         shell: bash
         env:

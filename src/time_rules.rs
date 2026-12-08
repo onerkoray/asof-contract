@@ -62,7 +62,7 @@ pub struct Rule {
     pub unit: String,
     source: String,
     #[serde(skip)]
-    line: u64,
+    row: u64,
 }
 
 impl Rule {
@@ -74,11 +74,11 @@ impl Rule {
             ("source", &self.source),
         ] {
             if value.trim().is_empty() {
-                return Err(format!("line {}: {field} must have a value", self.line));
+                return Err(format!("row {}: {field} must have a value", self.row));
             }
         }
-        validate_end("valid", self.line, self.valid_from, self.valid_until)?;
-        validate_end("known", self.line, self.known_from, self.known_until)
+        validate_end("valid", self.row, self.valid_from, self.valid_until)?;
+        validate_end("known", self.row, self.known_from, self.known_until)
     }
 
     fn known_on(&self, day: Day) -> bool {
@@ -86,9 +86,9 @@ impl Rule {
     }
 }
 
-fn validate_end(axis: &str, line: u64, start: Day, end: Option<Day>) -> Result<(), String> {
+fn validate_end(axis: &str, row: u64, start: Day, end: Option<Day>) -> Result<(), String> {
     if !before_end(start, end) {
-        return Err(format!("line {line}: {axis}_until must follow {axis}_from"));
+        return Err(format!("row {row}: {axis}_until must follow {axis}_from"));
     }
     Ok(())
 }
@@ -134,6 +134,7 @@ impl Catalog {
 
         let mut by_key: BTreeMap<String, Vec<Rule>> = BTreeMap::new();
         let mut record = csv::StringRecord::new();
+        let mut row = 1;
         let headers = headers.clone();
         while reader
             .read_record(&mut record)
@@ -142,7 +143,8 @@ impl Catalog {
             let mut rule: Rule = record
                 .deserialize(Some(&headers))
                 .map_err(|err| err.to_string())?;
-            rule.line = record.position().map_or(0, csv::Position::line);
+            row += 1;
+            rule.row = row;
             rule.validate()?;
             by_key.entry(rule.key.clone()).or_default().push(rule);
         }
@@ -151,7 +153,7 @@ impl Catalog {
         }
 
         for (key, rules) in &mut by_key {
-            rules.sort_by_key(|rule| (rule.valid_from, rule.known_from, rule.line));
+            rules.sort_by_key(|rule| (rule.valid_from, rule.known_from, rule.row));
             for (i, a) in rules.iter().enumerate() {
                 for b in &rules[i + 1..] {
                     if !before_end(b.valid_from, a.valid_until) {
@@ -161,8 +163,8 @@ impl Catalog {
                         && before_end(b.known_from, a.known_until)
                     {
                         return Err(format!(
-                            "overlapping effective and knowledge dates for {key:?} at lines {} and {}",
-                            a.line, b.line
+                            "overlapping effective and knowledge dates for {key:?} at rows {} and {}",
+                            a.row, b.row
                         ));
                     }
                 }

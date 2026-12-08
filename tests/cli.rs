@@ -112,7 +112,7 @@ fn rejects_conflicting_rows_on_both_axes() {
     assert_eq!(output.status.code(), Some(1));
     let error = String::from_utf8_lossy(&output.stderr);
     assert!(error.contains("overlapping effective and knowledge dates"));
-    assert!(error.contains("lines 2 and 3"));
+    assert!(error.contains("rows 2 and 3"), "{error}");
 }
 
 #[test]
