@@ -78,6 +78,29 @@ asof-contract lint rules.csv --max-retroactive-days 30
 asof-contract lint rules.csv --allow withdrawn --format json
 ```
 
+## Export to SQL
+
+`export` writes the table as SQL for PostgreSQL, SQLite, MySQL/MariaDB or SQL
+Server: a `CREATE TABLE` with the primary key `(key, valid_from,
+known_from)`, interval checks, one `INSERT` per row, and the canonical as-of
+query as a comment. On PostgreSQL, `--enforce-overlap` adds an exclusion
+constraint so the database itself rejects overlapping rows.
+
+```sh
+asof-contract export rules.csv --dialect postgres --enforce-overlap > rules.sql
+```
+
+```sql
+SELECT "value", "unit", "source" FROM "asof_rules"
+WHERE "key" = :key
+  AND "valid_from" <= :on AND ("valid_until" IS NULL OR :on < "valid_until")
+  AND "known_from" <= :known_on AND ("known_until" IS NULL OR :known_on < "known_until")
+```
+
+Tests load the SQLite export and check that this query answers exactly like
+`get` across a grid of dates; text is quoted per dialect (MySQL's backslash
+escapes included).
+
 ## Explain a lookup and draw a key's history
 
 `explain` lists every row of a key with the reason it did or did not answer

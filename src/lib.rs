@@ -4,6 +4,7 @@
 //! The `asof-contract` CLI is built on this library; the same checks can be
 //! run from Rust.
 
+pub mod export;
 pub mod history;
 pub mod lint;
 pub mod time_rules;

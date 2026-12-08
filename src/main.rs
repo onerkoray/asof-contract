@@ -1,5 +1,6 @@
 use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
 
+use asof_contract::export;
 use asof_contract::history::{self, GuardReport};
 use asof_contract::lint::{self, Lint};
 use asof_contract::time_rules::{self, Catalog, Day, Rule, RuleValue};
@@ -68,6 +69,19 @@ enum Command {
         #[arg(long, value_enum, default_value_t = Format::Markdown)]
         format: Format,
     },
+    /// Write the table as SQL (CREATE TABLE and INSERTs) for a database.
+    Export {
+        file: PathBuf,
+        #[arg(long, value_enum)]
+        dialect: SqlDialect,
+        /// Name of the table to create.
+        #[arg(long, default_value = "asof_rules")]
+        table: String,
+        /// PostgreSQL only: add an exclusion constraint so the database
+        /// rejects overlapping rows itself (creates the btree_gist extension).
+        #[arg(long)]
+        enforce_overlap: bool,
+    },
     /// Show every row of a key and why each did or did not apply to a lookup.
     Explain {
         file: PathBuf,
@@ -109,6 +123,14 @@ enum Command {
 enum Format {
     Markdown,
     Json,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum SqlDialect {
+    Postgres,
+    Sqlite,
+    Mysql,
+    Sqlserver,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -216,6 +238,34 @@ fn run(command: Command) -> Result<ExitCode, String> {
             } else {
                 ExitCode::from(4)
             });
+        }
+        Command::Export {
+            file,
+            dialect,
+            table,
+            enforce_overlap,
+        } => {
+            let catalog = Catalog::load(&file)?;
+            let dialect = match dialect {
+                SqlDialect::Postgres => export::Dialect::Postgres,
+                SqlDialect::Sqlite => export::Dialect::Sqlite,
+                SqlDialect::Mysql => export::Dialect::Mysql,
+                SqlDialect::Sqlserver => export::Dialect::SqlServer,
+            };
+            if enforce_overlap && dialect != export::Dialect::Postgres {
+                return Err("--enforce-overlap needs --dialect postgres".to_owned());
+            }
+            print!(
+                "{}",
+                export::export(
+                    &catalog,
+                    &export::Options {
+                        dialect,
+                        table: &table,
+                        enforce_overlap,
+                    }
+                )
+            );
         }
         Command::Explain {
             file,
