@@ -376,3 +376,66 @@ fn timeline_marks_retroactive_and_superseded_rows() {
     assert!(svg.contains("stroke-dasharray"), "open ends are dashed");
     assert!(svg.contains("20.00 USD/month"));
 }
+
+#[test]
+fn lint_reports_likely_mistakes_and_exits_four() {
+    let output = cli(&["lint", "tests/fixtures/lint.csv", "--format", "json"]);
+    assert_eq!(output.status.code(), Some(4));
+    let findings: Value = serde_json::from_slice(&output.stdout).expect("JSON");
+    let found: Vec<(String, String)> = findings
+        .as_array()
+        .expect("array")
+        .iter()
+        .map(|f| {
+            (
+                f["lint"].as_str().expect("lint").to_owned(),
+                f["key"].as_str().expect("key").to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("mixed-units".to_owned(), "fee".to_owned()),
+            ("withdrawn".to_owned(), "promo".to_owned()),
+            ("effective-gap".to_owned(), "rate".to_owned()),
+        ]
+    );
+
+    let allowed = cli(&[
+        "lint",
+        "tests/fixtures/lint.csv",
+        "--allow",
+        "mixed-units",
+        "--allow",
+        "withdrawn",
+        "--allow",
+        "effective-gap",
+    ]);
+    assert_eq!(
+        allowed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&allowed.stderr)
+    );
+    assert!(String::from_utf8_lossy(&allowed.stdout).contains("No findings."));
+
+    // The retroactive correction is a finding only past a limit.
+    assert_eq!(cli(&["lint", RETROACTIVE]).status.code(), Some(0));
+    assert_eq!(
+        cli(&["lint", RETROACTIVE, "--max-retroactive-days", "45"])
+            .status
+            .code(),
+        Some(0)
+    );
+    assert_eq!(
+        cli(&["lint", RETROACTIVE, "--max-retroactive-days", "44"])
+            .status
+            .code(),
+        Some(4)
+    );
+
+    let unknown = cli(&["lint", RETROACTIVE, "--allow", "nonsense"]);
+    assert_eq!(unknown.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&unknown.stderr).contains("mixed-units"));
+}
