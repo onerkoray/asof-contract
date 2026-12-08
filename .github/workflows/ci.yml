@@ -50,3 +50,31 @@ jobs:
         run: |
           rustup toolchain install 1.89.0 --profile minimal
           cargo +1.89.0 test --locked
+
+  action:
+    name: Action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install and check through the action
+        uses: ./
+        with:
+          args: check examples/bordro-2023.csv --cover-from 2023-01-01 --cover-until 2024-01-01 --known-on 2026-12-08
+      - name: Guard that must find a change
+        id: changed
+        continue-on-error: true
+        uses: ./
+        with:
+          args: guard examples/retroactive-before.csv examples/retroactive.csv --from 2025-07-01 --until 2026-01-01 --known-on 2025-08-15
+      - name: The guard exited 3
+        shell: bash
+        env:
+          CODE: ${{ steps.changed.outputs.exit-code }}
+        run: test "$CODE" = 3

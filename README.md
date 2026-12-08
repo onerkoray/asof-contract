@@ -128,6 +128,26 @@ result in the job summary and preserves the guard's exit code:
 
 ## GitHub Actions
 
+The repository is a GitHub Action. It downloads a release for the runner
+(Linux x64, macOS arm64 or x64, Windows x64), verifies it against the
+release's `SHA256SUMS`, puts it on `PATH`, runs one command if you pass
+`args`, and copies the output to the job summary. The `exit-code` output
+keeps the command's code, so a guard that finds a change (3) can fail the
+job or be handled.
+
+```yaml
+- uses: actions/checkout@v6
+  with:
+    fetch-depth: 0
+- uses: onerkoray/asof-contract@v0.2.0
+  with:
+    args: check rules.csv --cover-from 2025-01-01 --cover-until 2026-01-01 --known-on 2025-08-15
+```
+
+Arguments are split like a shell would split them, quotes included, but
+never evaluated. Leave `args` empty to install the CLI for later steps.
+
+
 Run the coverage or overlap check as a job step after installing the CLI.
 Send the Markdown diff to the GitHub Actions job summary:
 

@@ -6,6 +6,9 @@
   answer a lookup (Markdown or JSON).
 - `timeline` shows a key's bitemporal history as Markdown, JSON or an SVG
   chart, with retroactive delays in days and superseded rows marked.
+- GitHub Action (`uses: onerkoray/asof-contract@…`): installs a verified
+  release for the runner, runs one command, writes the job summary and
+  exposes the exit code. Tested on Linux, macOS and Windows runners.
 
 ## 0.2.0
 
