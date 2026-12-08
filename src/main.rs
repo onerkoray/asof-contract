@@ -1,6 +1,7 @@
 use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
 
 use asof_contract::history::{self, GuardReport};
+use asof_contract::lint::{self, Lint};
 use asof_contract::time_rules::{self, Catalog, Day, Rule, RuleValue};
 use asof_contract::timeline;
 use clap::{Parser, Subcommand, ValueEnum};
@@ -54,6 +55,19 @@ enum Command {
         #[arg(long, value_enum, default_value_t = Format::Markdown)]
         format: Format,
     },
+    /// Report likely mistakes: mixed units, effective gaps, withdrawn values,
+    /// late corrections. Exits 4 when anything is found.
+    Lint {
+        file: PathBuf,
+        /// Skip a check: mixed-units, effective-gap, withdrawn or late-correction.
+        #[arg(long, value_parser = parse_lint)]
+        allow: Vec<Lint>,
+        /// Report rows known more than this many days after taking effect.
+        #[arg(long)]
+        max_retroactive_days: Option<i64>,
+        #[arg(long, value_enum, default_value_t = Format::Markdown)]
+        format: Format,
+    },
     /// Show every row of a key and why each did or did not apply to a lookup.
     Explain {
         file: PathBuf,
@@ -102,6 +116,13 @@ enum TimelineFormat {
     Markdown,
     Json,
     Svg,
+}
+
+fn parse_lint(id: &str) -> Result<Lint, String> {
+    Lint::from_id(id).ok_or_else(|| {
+        let ids: Vec<&str> = Lint::ALL.iter().map(|l| l.id()).collect();
+        format!("unknown check {id:?}; expected one of {}", ids.join(", "))
+    })
 }
 
 fn json_text<T: Serialize>(value: &T) -> Result<String, String> {
@@ -156,6 +177,45 @@ fn run(command: Command) -> Result<ExitCode, String> {
                 "{}",
                 serde_json::to_string_pretty(rule).map_err(|err| err.to_string())?
             );
+        }
+        Command::Lint {
+            file,
+            allow,
+            max_retroactive_days,
+            format,
+        } => {
+            let catalog = Catalog::load(&file)?;
+            let options = lint::Options {
+                allow: allow.into_iter().collect(),
+                max_retroactive_days,
+            };
+            let findings = lint::lint(&catalog, &options);
+            match format {
+                Format::Json => println!("{}", json_text(&findings)?),
+                Format::Markdown => {
+                    println!("### Lint\n");
+                    if findings.is_empty() {
+                        println!("No findings.");
+                    } else {
+                        println!("| Check | Key | Rows | Finding |\n|---|---|---|---|");
+                        for f in &findings {
+                            let rows: Vec<String> = f.rows.iter().map(u64::to_string).collect();
+                            println!(
+                                "| {} | {} | {} | {} |",
+                                f.lint.id(),
+                                markdown_text(&f.key),
+                                rows.join(", "),
+                                markdown_text(&f.message)
+                            );
+                        }
+                    }
+                }
+            }
+            return Ok(if findings.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(4)
+            });
         }
         Command::Explain {
             file,

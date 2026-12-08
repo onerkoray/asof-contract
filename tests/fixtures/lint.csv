@@ -1,0 +1,6 @@
+key,valid_from,valid_until,known_from,known_until,value,unit,source
+fee,2025-01-01,2025-07-01,2025-01-01,,10.00,EUR/month,synthetic
+fee,2025-07-01,,2025-01-01,,12.00,USD/month,synthetic
+rate,2025-01-01,2025-03-01,2025-01-01,,1.5,percent,synthetic
+rate,2025-04-01,,2025-01-01,,2.0,percent,synthetic
+promo,2025-01-01,2025-02-01,2025-01-01,2025-01-15,5.00,EUR,synthetic

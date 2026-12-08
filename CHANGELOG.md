@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `lint` reports mixed units, effective gaps, withdrawn values and
+  corrections later than `--max-retroactive-days`; exits 4 on findings,
+  `--allow` skips a check.
 - The CLI is now built on a library crate (`asof_contract`) with
   `Catalog::from_reader` for in-memory tables.
 - Property tests check lookups against a brute-force reading of random

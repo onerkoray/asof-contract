@@ -61,6 +61,23 @@ A missing value is `null` in JSON comparisons. A difference is a successful
 comparison. Exit code 1 indicates an input, validation, or lookup failure.
 Exit code 2 indicates invalid command-line usage.
 
+## Lint a rule table
+
+`lint` reports tables that are valid but probably wrong, and exits with
+**code 4** when it finds something:
+
+| Check | Finding |
+| --- | --- |
+| `mixed-units` | one key uses more than one unit |
+| `effective-gap` | at the latest knowledge, a key has no value between two of its rows |
+| `withdrawn` | a row was superseded and nothing known from that day covers its dates |
+| `late-correction` | a row became known more than `--max-retroactive-days` after taking effect |
+
+```sh
+asof-contract lint rules.csv --max-retroactive-days 30
+asof-contract lint rules.csv --allow withdrawn --format json
+```
+
 ## Explain a lookup and draw a key's history
 
 `explain` lists every row of a key with the reason it did or did not answer

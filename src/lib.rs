@@ -5,5 +5,6 @@
 //! run from Rust.
 
 pub mod history;
+pub mod lint;
 pub mod time_rules;
 pub mod timeline;
