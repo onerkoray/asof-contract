@@ -7,9 +7,9 @@ branding:
 
 inputs:
   version:
-    description: Release to install, such as v0.2.0
+    description: Release to install, such as v0.3.0
     required: false
-    default: v0.2.0
+    default: v0.3.0
   args:
     description: >-
       Arguments for one asof-contract command, such as
