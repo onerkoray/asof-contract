@@ -1,6 +1,7 @@
 # asof-contract
 
 [![CI](https://github.com/onerkoray/asof-contract/actions/workflows/ci.yml/badge.svg)](https://github.com/onerkoray/asof-contract/actions/workflows/ci.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17739/badge)](https://www.bestpractices.dev/en/projects/17739/passing)
 
 Test effective-dated rules and retroactive corrections in CI. The offline Rust
 CLI answers which value was effective on one day, using the information
