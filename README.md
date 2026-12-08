@@ -1,0 +1,84 @@
+# asof-contract
+
+[![CI](https://github.com/onerkoray/asof-contract/actions/workflows/ci.yml/badge.svg)](https://github.com/onerkoray/asof-contract/actions/workflows/ci.yml)
+
+Test effective-dated rules and retroactive corrections in CI. The offline Rust
+CLI answers which value was effective on one day, using the information
+available on another day. It works with parameter tables for payroll,
+pricing, insurance, and other applications.
+
+## Quick start
+
+With Rust 1.89 or later, run from a checkout:
+
+```sh
+cargo install --path . --locked
+
+asof-contract check examples/bordro-2023.csv --cover-from 2023-01-01 --cover-until 2024-01-01 --known-on 2026-12-08
+asof-contract get examples/bordro-2023.csv --key severance-ceiling --on 2023-07-01 --known-on 2026-12-08
+asof-contract diff examples/bordro-2023.csv --before 2023-06-30 --after 2023-07-01 --known-on 2026-12-08
+```
+
+The comparison shows the changes in minimum wage, the social insurance
+contribution ceiling, and the severance ceiling. The
+[example notes](examples/README.md) explain the sources and snapshot date.
+
+To inspect a correction for the same effective date, use a different
+knowledge date for each lookup:
+
+```sh
+asof-contract diff examples/retroactive.csv --before 2025-07-01 --after 2025-07-01 --known-on 2025-08-14 --after-known-on 2025-08-15
+```
+
+## CSV contract
+
+```csv
+key,valid_from,valid_until,known_from,known_until,value,unit,source
+starter-plan,2025-07-01,,2025-06-15,2025-08-15,19.00,USD/month,synthetic:2025-06-15
+starter-plan,2025-07-01,,2025-08-15,,20.00,USD/month,synthetic:2025-08-15
+```
+
+- Use comma-delimited UTF-8 with the exact header names shown above. Header
+  order is flexible. Each row describes one value for one key.
+- Use Gregorian dates in `YYYY-MM-DD` form. Both start dates are inclusive.
+  Both end dates are exclusive, and a blank end date means open-ended.
+- `valid_*` describes when a rule applies. `known_*` describes when that
+  version of the rule is visible in the source or snapshot you are modelling.
+  Preserve superseded rows and close their knowledge intervals when a
+  correction takes effect in that history.
+- `key`, `value`, `unit`, and `source` must be non-blank. Source can be a
+  document URL or an identifier. Values and units are compared as text, so
+  `20.0` and `20.00` are different. The CLI reads the files locally.
+- `check` rejects overlapping rows for the same key when both date intervals
+  intersect. The optional coverage check requires a value for **every key**
+  throughout the requested effective interval at the supplied knowledge date.
+
+`get` returns JSON; `diff` produces Markdown or JSON (`--format json`).
+A missing value is `null` in JSON comparisons. A difference is a successful
+comparison. Exit code 1 indicates an input, validation, or lookup failure.
+Exit code 2 indicates invalid command-line usage.
+
+## GitHub Actions
+
+Run the coverage or overlap check as a job step after installing the CLI.
+Send the Markdown diff to the GitHub Actions job summary:
+
+```yaml
+- name: Review effective-dated changes
+  shell: bash
+  run: |
+    asof-contract check rules.csv
+    asof-contract diff rules.csv --before 2025-06-30 --after 2025-07-01 \
+      --known-on 2025-08-15 >> "$GITHUB_STEP_SUMMARY"
+```
+
+[Project CI](.github/workflows/ci.yml) checks formatting, lints and tests on
+Linux, macOS, and Windows. [Release automation](.github/workflows/release.yml)
+builds tagged versions with locked dependencies and prepares a draft release
+with archives and SHA-256 checksums.
+
+## Project
+
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
+[Security policy](SECURITY.md) · [OpenSSF Passing evidence](docs/openssf.md) ·
+[Apache-2.0 license](LICENSE)

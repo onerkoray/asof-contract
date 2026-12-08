@@ -1,0 +1,162 @@
+use std::process::{Command, Output};
+
+use serde_json::Value;
+
+const BORDRO: &str = "examples/bordro-2023.csv";
+const RETROACTIVE: &str = "examples/retroactive.csv";
+
+fn cli(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_asof-contract"))
+        .args(args)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("run CLI")
+}
+
+fn expect_ok(output: Output) -> Vec<u8> {
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    output.stdout
+}
+
+fn json(args: &[&str]) -> Value {
+    serde_json::from_slice(&expect_ok(cli(args))).expect("valid JSON")
+}
+
+#[test]
+fn bordro_motoru_boundary_and_full_year_coverage() {
+    expect_ok(cli(&[
+        "check",
+        BORDRO,
+        "--cover-from",
+        "2023-01-01",
+        "--cover-until",
+        "2024-01-01",
+        "--known-on",
+        "2026-12-08",
+    ]));
+
+    let result = json(&[
+        "diff",
+        BORDRO,
+        "--before",
+        "2023-06-30",
+        "--after",
+        "2023-07-01",
+        "--known-on",
+        "2026-12-08",
+        "--format",
+        "json",
+    ]);
+
+    let changes = result["changes"].as_array().expect("array of changes");
+    let expected = [
+        ("minimum-wage-gross", "10008.00", "13414.50"),
+        ("severance-ceiling", "19982.83", "23489.83"),
+        ("sgk-contribution-ceiling", "75060.00", "100608.90"),
+    ];
+    assert_eq!(changes.len(), expected.len());
+    for (change, (key, before, after)) in changes.iter().zip(expected) {
+        assert_eq!(change["key"], key);
+        assert_eq!(change["before"]["value"], before);
+        assert_eq!(change["after"]["value"], after);
+        assert_eq!(change["before"]["valid_until"], "2023-07-01");
+        assert_eq!(change["after"]["valid_from"], "2023-07-01");
+        assert!(
+            change["after"]["source"]
+                .as_str()
+                .unwrap()
+                .starts_with("https://")
+        );
+    }
+}
+
+#[test]
+fn past_lookup_keeps_the_pre_correction_value() {
+    let original = json(&[
+        "get",
+        RETROACTIVE,
+        "--key",
+        "starter-plan",
+        "--on",
+        "2025-07-01",
+        "--known-on",
+        "2025-08-14",
+    ]);
+    assert_eq!(original["value"], "19.00");
+
+    let revision = json(&[
+        "diff",
+        RETROACTIVE,
+        "--before",
+        "2025-07-01",
+        "--after",
+        "2025-07-01",
+        "--known-on",
+        "2025-08-14",
+        "--after-known-on",
+        "2025-08-15",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(revision["changes"][0]["before"]["value"], "19.00");
+    assert_eq!(revision["changes"][0]["after"]["value"], "20.00");
+}
+
+#[test]
+fn rejects_conflicting_rows_on_both_axes() {
+    let output = cli(&["check", "tests/fixtures/overlap.csv"]);
+    assert_eq!(output.status.code(), Some(1));
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(error.contains("overlapping effective and knowledge dates"));
+    assert!(error.contains("lines 2 and 3"));
+}
+
+#[test]
+fn a_gap_is_reported_on_the_first_uncovered_day() {
+    let output = cli(&[
+        "check",
+        RETROACTIVE,
+        "--cover-from",
+        "2025-06-30",
+        "--cover-until",
+        "2025-07-02",
+        "--known-on",
+        "2025-06-30",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("coverage gap for \"starter-plan\" on 2025-06-30")
+    );
+}
+
+#[test]
+fn distinguishes_invalid_dates_from_missing_rule() {
+    let invalid = cli(&[
+        "get",
+        BORDRO,
+        "--key",
+        "minimum-wage-gross",
+        "--on",
+        "2023-02-29",
+        "--known-on",
+        "2026-12-08",
+    ]);
+    assert_eq!(invalid.status.code(), Some(2));
+    let missing = cli(&[
+        "get",
+        RETROACTIVE,
+        "--key",
+        "starter-plan",
+        "--on",
+        "2025-07-01",
+        "--known-on",
+        "2025-06-14",
+    ]);
+    assert_eq!(missing.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("no rule"));
+}

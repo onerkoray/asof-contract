@@ -1,0 +1,7 @@
+key,valid_from,valid_until,known_from,known_until,value,unit,source
+minimum-wage-gross,2023-01-01,2023-07-01,2026-12-08,,10008.00,TRY/month,https://www.csgb.gov.tr/media/91722/yillar-itibariyle-net-brut-asgari-ucretler.pdf#page=1
+minimum-wage-gross,2023-07-01,2024-01-01,2026-12-08,,13414.50,TRY/month,https://www.csgb.gov.tr/media/91722/yillar-itibariyle-net-brut-asgari-ucretler.pdf#page=1
+sgk-contribution-ceiling,2023-01-01,2023-07-01,2026-12-08,,75060.00,TRY/month,https://assets.ey.com/content/dam/ey-sites/ey-com/tr_tr/pdf/sosyal-guvenlikte-gundem/sirkuler/2023/ey-sirkuler-03-ek.pdf#page=1
+sgk-contribution-ceiling,2023-07-01,2024-01-01,2026-12-08,,100608.90,TRY/month,https://www.pwc.com.tr/tr/sosyal-guvenlik-hizmetleri/2023-22-sayili-genelge.pdf#page=1
+severance-ceiling,2023-01-01,2023-07-01,2026-12-08,,19982.83,TRY/year-of-service,https://csgb.gov.tr/Media/ydelgoxf/kidem-tazminati-yillar-1980-2026.pdf
+severance-ceiling,2023-07-01,2024-01-01,2026-12-08,,23489.83,TRY/year-of-service,https://csgb.gov.tr/Media/ydelgoxf/kidem-tazminati-yillar-1980-2026.pdf

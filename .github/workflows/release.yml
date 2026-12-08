@@ -1,0 +1,81 @@
+name: Draft release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, platform: linux-x86_64, binary: asof-contract }
+          - { os: windows-2025, platform: windows-x86_64, binary: asof-contract.exe }
+          - { os: macos-15, platform: macos-aarch64, binary: asof-contract }
+          - { os: macos-15-intel, platform: macos-x86_64, binary: asof-contract }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and test
+        run: |
+          rustup toolchain install 1.89.0 --profile minimal
+          cargo +1.89.0 test --release --locked
+      - name: Verify version and package
+        shell: bash
+        env:
+          BINARY: ${{ matrix.binary }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          version="$(target/release/$BINARY --version)"
+          if [[ "$version" != "asof-contract ${GITHUB_REF_NAME#v}" ]]; then
+            printf 'Tag %s does not match CLI version %s\n' "$GITHUB_REF_NAME" "$version" >&2
+            exit 1
+          fi
+          mkdir -p dist staging
+          cp "target/release/$BINARY" LICENSE README.md staging/
+          tar -czf "dist/asof-contract-$GITHUB_REF_NAME-$PLATFORM.tar.gz" -C staging .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: asof-contract-${{ matrix.platform }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  draft:
+    name: Verify packages and create draft
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: asof-contract-*
+          merge-multiple: true
+          path: dist
+      - name: Create draft with SHA-256 checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          shopt -s nullglob
+          packages=(*.tar.gz)
+          [[ "${#packages[@]}" -eq 4 ]]
+          sha256sum "${packages[@]}" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title "$GITHUB_REF_NAME" --generate-notes \
+            SHA256SUMS "${packages[@]}"
