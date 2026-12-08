@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add a history guard that compares two rule files over an effective date
+  range at a fixed knowledge date and fails CI when past values change.
+
 ## 0.1.0
 
 - Validate effective and knowledge intervals in a CSV rule table.

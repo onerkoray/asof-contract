@@ -1,0 +1,2 @@
+key,valid_from,valid_until,known_from,known_until,value,unit,source
+starter-plan,2025-07-01,,2025-06-15,,19.00,USD/month,synthetic:2025-06-15
