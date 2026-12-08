@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `explain` lists every row of a key with the reason it did or did not
+  answer a lookup (Markdown or JSON).
+- `timeline` shows a key's bitemporal history as Markdown, JSON or an SVG
+  chart, with retroactive delays in days and superseded rows marked.
+
 ## 0.2.0
 
 - Add a history guard that compares two rule files over an effective date

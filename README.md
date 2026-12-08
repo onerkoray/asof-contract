@@ -61,6 +61,35 @@ A missing value is `null` in JSON comparisons. A difference is a successful
 comparison. Exit code 1 indicates an input, validation, or lookup failure.
 Exit code 2 indicates invalid command-line usage.
 
+## Explain a lookup and draw a key's history
+
+`explain` lists every row of a key with the reason it did or did not answer
+a lookup: selected, not yet known, superseded before the knowledge date, not
+yet effective, or no longer effective.
+
+```sh
+asof-contract explain examples/retroactive.csv --key starter-plan --on 2025-07-10 --known-on 2025-08-14
+```
+
+```text
+| Row | Effective | Known | Value | Verdict |
+|---|---|---|---|---|
+| 2 | 2025-07-01 to open | 2025-06-15 to 2025-08-15 | 19.00 USD/month | selected |
+| 3 | 2025-07-01 to open | 2025-08-15 to open | 20.00 USD/month | not yet known on the knowledge date |
+```
+
+`timeline` shows a key's whole history as a table (`--format markdown`),
+JSON, or an SVG chart of the bitemporal plane (`--format svg`): effective
+time across, knowledge time up, one rectangle per row, open ends dashed. A
+retroactive correction is a rectangle that starts above the effective date
+it covers; the table and JSON give the delay in days and mark superseded rows.
+
+```sh
+asof-contract timeline examples/retroactive.csv --key starter-plan --format svg > starter-plan.svg
+```
+
+![Bitemporal history of starter-plan](docs/starter-plan-timeline.svg)
+
 ## Guard a historical snapshot
 
 The `guard` command compares a baseline CSV with

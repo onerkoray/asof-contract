@@ -272,3 +272,107 @@ fn history_guard_rejects_an_empty_window() {
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("--until must follow --from"));
 }
+
+#[test]
+fn explain_names_the_reason_for_every_row() {
+    let before = json(&[
+        "explain",
+        RETROACTIVE,
+        "--key",
+        "starter-plan",
+        "--on",
+        "2025-07-10",
+        "--known-on",
+        "2025-08-14",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(before["selected"], 2);
+    let verdicts: Vec<&str> = before["rows"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .map(|r| r["verdict"].as_str().expect("verdict"))
+        .collect();
+    assert_eq!(verdicts, ["selected", "not_yet_known"]);
+
+    let after = json(&[
+        "explain",
+        RETROACTIVE,
+        "--key",
+        "starter-plan",
+        "--on",
+        "2025-06-30",
+        "--known-on",
+        "2025-09-01",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(after["selected"], Value::Null);
+    let verdicts: Vec<&str> = after["rows"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .map(|r| r["verdict"].as_str().expect("verdict"))
+        .collect();
+    assert_eq!(verdicts, ["no_longer_known", "not_yet_effective"]);
+
+    let markdown = String::from_utf8(expect_ok(cli(&[
+        "explain",
+        RETROACTIVE,
+        "--key",
+        "starter-plan",
+        "--on",
+        "2025-07-10",
+        "--known-on",
+        "2025-08-14",
+    ])))
+    .expect("UTF-8");
+    assert!(markdown.contains("Row 2 applies."), "{markdown}");
+    assert!(
+        !cli(&[
+            "explain",
+            RETROACTIVE,
+            "--key",
+            "nope",
+            "--on",
+            "2025-07-10",
+            "--known-on",
+            "2025-08-14"
+        ])
+        .status
+        .success()
+    );
+}
+
+#[test]
+fn timeline_marks_retroactive_and_superseded_rows() {
+    let history = json(&[
+        "timeline",
+        RETROACTIVE,
+        "--key",
+        "starter-plan",
+        "--format",
+        "json",
+    ]);
+    let entries = history["entries"].as_array().expect("entries");
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0]["superseded"], true);
+    assert_eq!(entries[0]["retroactive_days"], 0);
+    assert_eq!(entries[1]["superseded"], false);
+    assert_eq!(entries[1]["retroactive_days"], 45);
+
+    let svg = String::from_utf8(expect_ok(cli(&[
+        "timeline",
+        RETROACTIVE,
+        "--key",
+        "starter-plan",
+        "--format",
+        "svg",
+    ])))
+    .expect("UTF-8");
+    assert!(svg.starts_with("<svg ") && svg.trim_end().ends_with("</svg>"));
+    assert_eq!(svg.matches("<rect x=").count(), 2, "one rectangle per row");
+    assert!(svg.contains("stroke-dasharray"), "open ends are dashed");
+    assert!(svg.contains("20.00 USD/month"));
+}
