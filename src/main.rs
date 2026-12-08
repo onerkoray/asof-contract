@@ -1,13 +1,10 @@
 use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
 
+use asof_contract::history::{self, GuardReport};
+use asof_contract::time_rules::{self, Catalog, Day, Rule, RuleValue};
+use asof_contract::timeline;
 use clap::{Parser, Subcommand, ValueEnum};
-use history::GuardReport;
 use serde::Serialize;
-use time_rules::{Catalog, Day, Rule, RuleValue};
-
-mod history;
-mod time_rules;
-mod timeline;
 
 #[derive(Parser)]
 #[command(version, about, long_about = None)]

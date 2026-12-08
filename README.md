@@ -165,6 +165,16 @@ Linux, macOS, and Windows. [Release automation](.github/workflows/release.yml)
 builds tagged versions with locked dependencies and prepares a draft release
 with archives and SHA-256 checksums.
 
+## Rust library
+
+The CLI is a thin layer over the `asof_contract` library: load a table with
+`time_rules::Catalog::load` or `Catalog::from_reader`, then use
+`Catalog::get`, `history::compare`, `timeline::explain` and
+`timeline::timeline` directly. Property tests generate random valid tables
+and check lookups against a brute-force reading of the rows, that a table
+never drifts from itself, and that changing any visible value is caught by
+the guard.
+
 ## Project
 
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·

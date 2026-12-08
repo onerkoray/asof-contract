@@ -1,0 +1,9 @@
+//! Effective-dated rule tables with two time axes: when a value applies
+//! (`valid_*`) and when that version of it was known (`known_*`).
+//!
+//! The `asof-contract` CLI is built on this library; the same checks can be
+//! run from Rust.
+
+pub mod history;
+pub mod time_rules;
+pub mod timeline;
