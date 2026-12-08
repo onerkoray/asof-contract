@@ -7,6 +7,7 @@ use time_rules::{Catalog, Day, Rule, RuleValue};
 
 mod history;
 mod time_rules;
+mod timeline;
 
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
@@ -56,6 +57,26 @@ enum Command {
         #[arg(long, value_enum, default_value_t = Format::Markdown)]
         format: Format,
     },
+    /// Show every row of a key and why each did or did not apply to a lookup.
+    Explain {
+        file: PathBuf,
+        #[arg(long)]
+        key: String,
+        #[arg(long)]
+        on: Day,
+        #[arg(long)]
+        known_on: Day,
+        #[arg(long, value_enum, default_value_t = Format::Markdown)]
+        format: Format,
+    },
+    /// Show the bitemporal history of a key as a table, JSON or an SVG chart.
+    Timeline {
+        file: PathBuf,
+        #[arg(long)]
+        key: String,
+        #[arg(long, value_enum, default_value_t = TimelineFormat::Markdown)]
+        format: TimelineFormat,
+    },
     /// Compare values between two effective dates.
     Diff {
         file: PathBuf,
@@ -77,6 +98,17 @@ enum Command {
 enum Format {
     Markdown,
     Json,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum TimelineFormat {
+    Markdown,
+    Json,
+    Svg,
+}
+
+fn json_text<T: Serialize>(value: &T) -> Result<String, String> {
+    serde_json::to_string_pretty(value).map_err(|err| err.to_string())
 }
 
 #[derive(Serialize)]
@@ -127,6 +159,44 @@ fn run(command: Command) -> Result<ExitCode, String> {
                 "{}",
                 serde_json::to_string_pretty(rule).map_err(|err| err.to_string())?
             );
+        }
+        Command::Explain {
+            file,
+            key,
+            on,
+            known_on,
+            format,
+        } => {
+            let catalog = Catalog::load(&file)?;
+            let rules = catalog.rules(&key);
+            if rules.is_empty() {
+                return Err(format!("no rows for {key:?}"));
+            }
+            let explanation = timeline::explain(&key, rules, on, known_on);
+            match format {
+                Format::Json => println!("{}", json_text(&explanation)?),
+                Format::Markdown => {
+                    print!(
+                        "{}",
+                        timeline::explanation_markdown(&explanation, markdown_text)
+                    );
+                }
+            }
+        }
+        Command::Timeline { file, key, format } => {
+            let catalog = Catalog::load(&file)?;
+            let rules = catalog.rules(&key);
+            if rules.is_empty() {
+                return Err(format!("no rows for {key:?}"));
+            }
+            let history = timeline::timeline(&key, rules);
+            match format {
+                TimelineFormat::Json => println!("{}", json_text(&history)?),
+                TimelineFormat::Markdown => {
+                    print!("{}", timeline::timeline_markdown(&history, markdown_text));
+                }
+                TimelineFormat::Svg => print!("{}", timeline::timeline_svg(&history)),
+            }
         }
         Command::Guard {
             baseline,

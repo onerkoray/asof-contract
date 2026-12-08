@@ -45,6 +45,13 @@ impl From<Day> for String {
     }
 }
 
+impl Day {
+    /// Days from `self` to `later` (negative when `later` is earlier).
+    pub fn days_until(self, later: Day) -> i64 {
+        (later.0 - self.0).num_days()
+    }
+}
+
 impl fmt::Display for Day {
     fn fmt(&self, output: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(output, "{}", self.0.format("%Y-%m-%d"))
@@ -92,6 +99,23 @@ impl Rule {
             value: &self.value,
             unit: &self.unit,
         }
+    }
+
+    pub fn known_from(&self) -> Day {
+        self.known_from
+    }
+
+    pub fn known_until(&self) -> Option<Day> {
+        self.known_until
+    }
+
+    /// CSV line of the rule (the header is line 1).
+    pub fn row(&self) -> u64 {
+        self.row
+    }
+
+    pub fn effective_on(&self, day: Day) -> bool {
+        self.valid_from <= day && before_end(day, self.valid_until)
     }
 
     pub fn known_on(&self, day: Day) -> bool {
