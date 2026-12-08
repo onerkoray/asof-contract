@@ -439,3 +439,25 @@ fn lint_reports_likely_mistakes_and_exits_four() {
     assert_eq!(unknown.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&unknown.stderr).contains("mixed-units"));
 }
+
+#[test]
+fn export_refuses_overlap_enforcement_outside_postgres() {
+    let output = cli(&[
+        "export",
+        RETROACTIVE,
+        "--dialect",
+        "sqlite",
+        "--enforce-overlap",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    let pg = String::from_utf8(expect_ok(cli(&[
+        "export",
+        RETROACTIVE,
+        "--dialect",
+        "postgres",
+        "--enforce-overlap",
+    ])))
+    .expect("UTF-8");
+    assert!(pg.contains("EXCLUDE USING gist"));
+    assert_eq!(pg.matches("INSERT INTO").count(), 2);
+}

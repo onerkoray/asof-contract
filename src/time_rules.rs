@@ -101,6 +101,10 @@ impl Rule {
         }
     }
 
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
     pub fn known_from(&self) -> Day {
         self.known_from
     }
