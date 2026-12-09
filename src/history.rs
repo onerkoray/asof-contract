@@ -5,6 +5,50 @@ use serde::Serialize;
 use crate::time_rules::{Catalog, Day, Rule, RuleValue};
 
 #[derive(Serialize)]
+pub struct Change<'a> {
+    pub key: &'a str,
+    pub before: Option<&'a Rule>,
+    pub after: Option<&'a Rule>,
+}
+
+#[derive(Serialize)]
+pub struct Comparison<'a> {
+    pub before: Day,
+    pub after: Day,
+    pub before_known_on: Day,
+    pub after_known_on: Day,
+    pub changes: Vec<Change<'a>>,
+}
+
+pub fn diff(
+    catalog: &Catalog,
+    before: Day,
+    after: Day,
+    before_known_on: Day,
+    after_known_on: Day,
+) -> Comparison<'_> {
+    let changes = catalog
+        .groups()
+        .filter_map(|(key, rules)| {
+            let old = crate::time_rules::visible(rules, before, before_known_on);
+            let new = crate::time_rules::visible(rules, after, after_known_on);
+            (old.map(Rule::value_and_unit) != new.map(Rule::value_and_unit)).then_some(Change {
+                key,
+                before: old,
+                after: new,
+            })
+        })
+        .collect();
+    Comparison {
+        before,
+        after,
+        before_known_on,
+        after_known_on,
+        changes,
+    }
+}
+
+#[derive(Serialize)]
 pub struct Drift<'a> {
     pub key: &'a str,
     pub valid_from: Day,

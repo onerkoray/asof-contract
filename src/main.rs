@@ -1,9 +1,9 @@
 use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
 
 use asof_contract::export;
-use asof_contract::history::{self, GuardReport};
+use asof_contract::history::{self, Comparison, GuardReport};
 use asof_contract::lint::{self, Lint};
-use asof_contract::time_rules::{self, Catalog, Day, Rule, RuleValue};
+use asof_contract::time_rules::{Catalog, Day, Rule, RuleValue};
 use asof_contract::timeline;
 use clap::{Parser, Subcommand, ValueEnum};
 use serde::Serialize;
@@ -149,22 +149,6 @@ fn parse_lint(id: &str) -> Result<Lint, String> {
 
 fn json_text<T: Serialize>(value: &T) -> Result<String, String> {
     serde_json::to_string_pretty(value).map_err(|err| err.to_string())
-}
-
-#[derive(Serialize)]
-struct Change<'a> {
-    key: &'a str,
-    before: Option<&'a Rule>,
-    after: Option<&'a Rule>,
-}
-
-#[derive(Serialize)]
-struct Comparison<'a> {
-    before: Day,
-    after: Day,
-    before_known_on: Day,
-    after_known_on: Day,
-    changes: Vec<Change<'a>>,
 }
 
 fn run(command: Command) -> Result<ExitCode, String> {
@@ -339,27 +323,7 @@ fn run(command: Command) -> Result<ExitCode, String> {
         } => {
             let catalog = Catalog::load(&file)?;
             let after_known_on = after_known_on.unwrap_or(known_on);
-            let changes = catalog
-                .groups()
-                .filter_map(|(key, rules)| {
-                    let old = time_rules::visible(rules, before, known_on);
-                    let new = time_rules::visible(rules, after, after_known_on);
-                    (old.map(Rule::value_and_unit) != new.map(Rule::value_and_unit)).then_some(
-                        Change {
-                            key,
-                            before: old,
-                            after: new,
-                        },
-                    )
-                })
-                .collect();
-            let diff = Comparison {
-                before,
-                after,
-                before_known_on: known_on,
-                after_known_on,
-                changes,
-            };
+            let diff = history::diff(&catalog, before, after, known_on, after_known_on);
             match format {
                 Format::Json => println!(
                     "{}",
