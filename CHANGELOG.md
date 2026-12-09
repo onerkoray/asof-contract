@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- **Browser workbench** at [asof.korayoner.dev](https://asof.korayoner.dev/):
+  pick an effective date and a knowledge date and read the answer with the
+  reason every other row lost; a time map draws each row as a rectangle on
+  the two axes, and a chart sets the values as known then against the
+  values known today. Tabs for date-pair comparison, the history guard,
+  lint and coverage, the rows, and SQL export with the as-of query. Turkish
+  and English, light and dark, keyboard steps between change points; CSV
+  files stay on the device.
+- The WebAssembly build exposes a `Workbench` (timelines, explain, diff,
+  lint, coverage, export) next to `guard` and `query`.
+- New example `examples/bordro-motoru-history.csv`: 133 rows of Turkish
+  payroll parameters, 2020–2026, with knowledge dates taken from the public
+  commit history of Bordro Motoru's parameter file, including its real
+  corrections; `bordro-motoru-history.mjs` rebuilds it.
+
 ## 0.3.0
 
 - `export` writes the table as SQL (PostgreSQL, SQLite, MySQL/MariaDB, SQL

@@ -10,9 +10,17 @@ pricing, insurance, and other applications.
 
 ## Browser
 
-[Open the browser workbench](https://asof.korayoner.dev/) to compare two effective
-dates or guard a historical CSV snapshot. The same Rust rule engine runs in
-WebAssembly on your device. Uploaded files stay in the browser.
+**[asof.korayoner.dev](https://asof.korayoner.dev/)** is the same Rust engine in
+WebAssembly. Pick an effective date and a knowledge date: the page shows the
+value, the row it came from and why every other row of the key lost, and
+whether that answer changed later. The time map draws each row as a rectangle
+over its effective period (across) and the period it was known in that form
+(up); clicking the map picks both dates. Further tabs compare two date pairs,
+run the history guard against a previous version, lint the table and check
+coverage, list the rows, and export SQL with the as-of query. It opens on the
+[Bordro Motoru parameter history](examples/README.md#bordro-motoru-parameter-history),
+whose knowledge dates are the commit dates of a public parameter file. Drop
+your own CSV on the page; it is read on your device and not uploaded.
 
 ## Quick start
 

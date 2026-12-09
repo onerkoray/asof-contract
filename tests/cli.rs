@@ -4,6 +4,7 @@ use serde_json::Value;
 
 const BORDRO: &str = "examples/bordro-2023.csv";
 const RETROACTIVE: &str = "examples/retroactive.csv";
+const HISTORY: &str = "examples/bordro-motoru-history.csv";
 
 fn cli(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_asof-contract"))
@@ -460,4 +461,26 @@ fn export_refuses_overlap_enforcement_outside_postgres() {
     .expect("UTF-8");
     assert!(pg.contains("EXCLUDE USING gist"));
     assert_eq!(pg.matches("INSERT INTO").count(), 2);
+}
+
+#[test]
+fn parameter_history_keeps_what_was_known_before_a_correction() {
+    expect_ok(cli(&["check", HISTORY]));
+    expect_ok(cli(&["lint", HISTORY]));
+    let lookup = |known_on: &str| {
+        json(&[
+            "get",
+            HISTORY,
+            "--key",
+            "sgk-employer-share",
+            "--on",
+            "2023-07-01",
+            "--known-on",
+            known_on,
+        ])
+    };
+    // Until 2026-09-25 the published table carried 2026's employer share
+    // into every earlier year; the correction restored 20.5%.
+    assert_eq!(lookup("2026-09-24")["value"], "21.75");
+    assert_eq!(lookup("2026-09-25")["value"], "20.50");
 }
