@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Etkin tarihli CSV kurallarını karşılaştırın ve geriye dönük değişiklikleri tarayıcıda denetleyin.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>asof-contract · Tarih karşılaştırması</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="./"><span class="mark" aria-hidden="true">⇄</span> asof-contract</a>
+      <a href="https://github.com/onerkoray/asof-contract">GitHub ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Tarih karşılaştırması</h1>
+      <p>Bir kuralın geçerli olduğu tarihi, o bilginin kayda geçtiği tarihle birlikte sorgula.</p>
+    </div>
+    <form id="query">
+      <fieldset class="modes" aria-label="İşlem">
+        <label><input type="radio" name="mode" value="diff" checked><span>Tarih karşılaştır</span></label>
+        <label><input type="radio" name="mode" value="guard"><span>Geçmişi denetle</span></label>
+      </fieldset>
+      <div class="workspace">
+        <section class="controls" aria-labelledby="settings">
+          <div class="section-title">
+            <h2 id="settings">Sorgu</h2>
+            <button type="button" class="quiet" id="example">Örneği yükle</button>
+          </div>
+          <p id="dataset" class="dataset"></p>
+          <label class="file">Kural tablosu <small>CSV · en fazla 1 MiB</small><input id="candidate" type="file" accept=".csv,text/csv"></label>
+          <label class="file" id="baseline-field" hidden>Önceki kural tablosu <small>CSV · en fazla 1 MiB</small><input id="baseline" type="file" accept=".csv,text/csv"></label>
+          <div class="dates">
+            <label><span id="before-label">İlk geçerlilik tarihi</span><input type="date" id="before" required></label>
+            <label><span id="after-label">İkinci geçerlilik tarihi</span><input type="date" id="after" required></label>
+            <label><span id="known-label">İlk bilgi tarihi</span><input type="date" id="known" required></label>
+            <label id="known-after-field">İkinci bilgi tarihi<input type="date" id="known-after" required></label>
+          </div>
+          <button type="submit" class="primary" id="run">Karşılaştır</button>
+          <p class="privacy">Dosyalar Rust/WebAssembly ile cihazında işlenir.</p>
+        </section>
+        <section class="results" aria-labelledby="results-heading" aria-busy="false">
+          <div class="section-title">
+            <h2 id="results-heading">Sonuç</h2>
+            <button type="button" class="quiet" id="download" disabled>JSON indir ↓</button>
+          </div>
+          <p id="message" role="status" aria-live="polite">Örnek hazırlanıyor…</p>
+          <div id="report"></div>
+        </section>
+      </div>
+    </form>
+    <footer>
+      <a href="https://github.com/onerkoray/asof-contract#csv-contract">CSV biçimi ↗</a>
+      <a href="https://github.com/onerkoray/asof-contract/tree/main/examples">Örneklerin kaynakları ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

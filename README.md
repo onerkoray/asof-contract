@@ -8,6 +8,12 @@ CLI answers which value was effective on one day, using the information
 available on another day. It works with parameter tables for payroll,
 pricing, insurance, and other applications.
 
+## Browser
+
+[Open the browser workbench](https://asof.korayoner.dev/) to compare two effective
+dates or guard a historical CSV snapshot. The same Rust rule engine runs in
+WebAssembly on your device. Uploaded files stay in the browser.
+
 ## Quick start
 
 [Download v0.3.0](https://github.com/onerkoray/asof-contract/releases/tag/v0.3.0) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
