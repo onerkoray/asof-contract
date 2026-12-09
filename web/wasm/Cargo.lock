@@ -24,6 +24,7 @@ name = "asof-contract-browser"
 version = "0.1.0"
 dependencies = [
  "asof-contract",
+ "serde",
  "serde_json",
  "wasm-bindgen",
 ]

@@ -1,63 +1,74 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-theme="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Etkin tarihli CSV kurallarını karşılaştırın ve geriye dönük değişiklikleri tarayıcıda denetleyin.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>asof-contract · Tarih karşılaştırması</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>asof · effective-dated rules, as they were known</title>
+<meta name="description" content="Ask a rule table which value applied on one day, as it was known on another. Bitemporal map, comparisons, history guard, lint and SQL export, in the browser with the asof-contract Rust engine.">
+<meta property="og:title" content="asof · effective-dated rules, as they were known">
+<meta property="og:description" content="Which value applied on one day, as known on another. The asof-contract engine in WebAssembly.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M7 25V7M7 25h18' stroke='%238b919a' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3Crect x='11' y='15' width='7' height='6' rx='1.5' fill='%233ab7a3'/%3E%3Crect x='18' y='10' width='6' height='5' rx='1.5' fill='%23a08cf2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script type="module" src="app.js"></script>
 </head>
 <body>
+<div class="app" id="app">
   <header class="top">
-    <div class="wrap top-row">
-      <a class="brand" href="./"><span class="mark" aria-hidden="true">⇄</span> asof-contract</a>
-      <a href="https://github.com/onerkoray/asof-contract">GitHub ↗</a>
+    <a class="brand" href="./" aria-label="asof">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><path d="M7 25V7M7 25h18" class="logo-axis"/><rect x="11" y="15" width="7" height="6" rx="1.5" class="logo-v"/><rect x="18" y="10" width="6" height="5" rx="1.5" class="logo-k"/></svg>
+      <span>asof</span><small id="tagline"></small>
+    </a>
+    <div class="dataset">
+      <select id="dataset" aria-label="Rule table"></select>
+      <label class="iconbtn" id="upload-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V2.5M4.5 6 8 2.5 11.5 6M2.5 11v2.5h11V11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><input type="file" id="file" accept=".csv,text/csv"></label>
+    </div>
+    <div class="asof" role="group" id="asof-group">
+      <div class="axis valid">
+        <span class="lbl" id="lbl-on"></span>
+        <button class="step" data-step="on:-1" aria-label="previous">‹</button>
+        <input type="date" id="on" required>
+        <button class="step" data-step="on:1" aria-label="next">›</button>
+      </div>
+      <div class="axis known">
+        <span class="lbl" id="lbl-known"></span>
+        <button class="step" data-step="known:-1" aria-label="previous">‹</button>
+        <input type="date" id="known" required>
+        <button class="step" data-step="known:1" aria-label="next">›</button>
+        <button class="chipbtn" id="today"></button>
+      </div>
+    </div>
+    <div class="right">
+      <button class="iconbtn lang" id="lang" aria-label="Language">EN</button>
+      <button class="iconbtn" id="theme" aria-label="Theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button>
+      <a class="iconbtn" href="https://github.com/onerkoray/asof-contract" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.82 1.23.82.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
     </div>
   </header>
-  <main class="wrap">
-    <div class="intro">
-      <h1>Tarih karşılaştırması</h1>
-      <p>Bir kuralın geçerli olduğu tarihi, o bilginin kayda geçtiği tarihle birlikte sorgula.</p>
-    </div>
-    <form id="query">
-      <fieldset class="modes" aria-label="İşlem">
-        <label><input type="radio" name="mode" value="diff" checked><span>Tarih karşılaştır</span></label>
-        <label><input type="radio" name="mode" value="guard"><span>Geçmişi denetle</span></label>
-      </fieldset>
-      <div class="workspace">
-        <section class="controls" aria-labelledby="settings">
-          <div class="section-title">
-            <h2 id="settings">Sorgu</h2>
-            <button type="button" class="quiet" id="example">Örneği yükle</button>
-          </div>
-          <p id="dataset" class="dataset"></p>
-          <label class="file">Kural tablosu <small>CSV · en fazla 1 MiB</small><input id="candidate" type="file" accept=".csv,text/csv"></label>
-          <label class="file" id="baseline-field" hidden>Önceki kural tablosu <small>CSV · en fazla 1 MiB</small><input id="baseline" type="file" accept=".csv,text/csv"></label>
-          <div class="dates">
-            <label><span id="before-label">İlk geçerlilik tarihi</span><input type="date" id="before" required></label>
-            <label><span id="after-label">İkinci geçerlilik tarihi</span><input type="date" id="after" required></label>
-            <label><span id="known-label">İlk bilgi tarihi</span><input type="date" id="known" required></label>
-            <label id="known-after-field">İkinci bilgi tarihi<input type="date" id="known-after" required></label>
-          </div>
-          <button type="submit" class="primary" id="run">Karşılaştır</button>
-          <p class="privacy">Dosyalar Rust/WebAssembly ile cihazında işlenir.</p>
-        </section>
-        <section class="results" aria-labelledby="results-heading" aria-busy="false">
-          <div class="section-title">
-            <h2 id="results-heading">Sonuç</h2>
-            <button type="button" class="quiet" id="download" disabled>JSON indir ↓</button>
-          </div>
-          <p id="message" role="status" aria-live="polite">Örnek hazırlanıyor…</p>
-          <div id="report"></div>
-        </section>
-      </div>
-    </form>
-    <footer>
-      <a href="https://github.com/onerkoray/asof-contract#csv-contract">CSV biçimi ↗</a>
-      <a href="https://github.com/onerkoray/asof-contract/tree/main/examples">Örneklerin kaynakları ↗</a>
-    </footer>
+
+  <nav class="side" id="side">
+    <div class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="q" autocomplete="off"><kbd>/</kbd></div>
+    <div class="keys-head"><span id="keys-title"></span><span id="keys-count" class="num"></span></div>
+    <div id="keys" class="keys" role="listbox"></div>
+    <div class="ds-card" id="ds-card"></div>
+  </nav>
+
+  <main class="center">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <section class="tab" id="tab-map"></section>
+    <section class="tab" id="tab-compare" hidden></section>
+    <section class="tab" id="tab-guard" hidden></section>
+    <section class="tab" id="tab-lint" hidden></section>
+    <section class="tab" id="tab-rows" hidden></section>
+    <section class="tab" id="tab-sql" hidden></section>
   </main>
+
+  <aside class="insp" id="insp" aria-live="polite"></aside>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<div class="drop" id="drop" hidden><div id="drop-text"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="tip" id="tip" hidden></div>
 </body>
 </html>
