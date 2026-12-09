@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - **Browser workbench** at [asof.korayoner.dev](https://asof.korayoner.dev/):
   pick an effective date and a knowledge date and read the answer with the
