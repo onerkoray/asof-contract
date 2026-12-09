@@ -23,7 +23,7 @@ const T = {
     verdict: { selected: 'seçildi', not_yet_known: 'bilgi tarihinde henüz bilinmiyordu', no_longer_known: 'bilgi tarihinden önce yerini başka satıra bıraktı', not_yet_effective: 'geçerlilik tarihinde henüz yürürlükte değildi', no_longer_effective: 'geçerlilik tarihinde artık yürürlükte değildi' },
     mapTitle: 'Zaman haritası', mapSub: 'Her dikdörtgen bir satır: yatayda geçerli olduğu dönem, dikeyde o hâliyle bilindiği dönem. Haritaya tıklayınca iki tarih birden seçilir.',
     lgCur: 'bugün de geçerli bilgi', lgOld: 'sonradan yerini başkasına bırakmış', lgAns: 'seçili tarihlerdeki cevap', axV: 'geçerlilik tarihi →', axK: 'bilgi tarihi →', todayLine: 'bugün',
-    chartTitle: 'Geçerlilik tarihine göre değer', chartSub: (kn) => `${kn} itibarıyla bilinen değerler ile bugün bilinenler. Turuncu bantlar, sonradan değişen dönemleri gösterir.`,
+    chartTitle: 'Geçerlilik tarihine göre değer', chartSub: (kn) => `${kn} itibarıyla bilinen değerler ile bugün bilinenler. Kırmızı bantlar, sonradan değişen dönemleri gösterir.`,
     lgThen: (kn) => `${kn} itibarıyla`, lgNow: 'bugün bilinen', lgGap: 'sonradan değişen', notNumeric: 'Bu kuralın değerleri sayı değil; grafik yerine satırlara bakın.',
     cmpLead: 'İki (geçerlilik, bilgi) tarih çifti arasında değeri ya da birimi değişen bütün kurallar. Aynı geçerlilik tarihini iki bilgi tarihiyle karşılaştırmak, sonradan yapılan düzeltmeleri gösterir.',
     a: 'A', b: 'B', run: 'Karşılaştır', presetFix: 'Düzeltmeler: bilinen → bugün', presetPeriod: 'Dönem değişimi: önceki gün → bu gün',
@@ -40,7 +40,7 @@ const T = {
     rowsThis: 'Seçili kural', rowsAll: 'Tüm kurallar', state: 'Durum', cur: 'Güncel', old: 'Eskimiş', ans: 'Cevap', value: 'Değer', unit: 'Birim',
     sqlLead: 'Tabloyu bir veritabanına aynı sözleşmeyle taşıyın: CREATE TABLE ve INSERT\'ler. Altındaki sorgu, veritabanının da aynı as-of sorusunu aynı biçimde cevaplamasını sağlar.',
     dialect: 'Lehçe', table: 'Tablo adı', enforce: 'Çakışmayı veritabanı reddetsin (btree_gist)', download: 'İndir', asofQuery: 'As-of sorgusu',
-    foot: 'Dosyalar bu cihazda, Rust/WebAssembly ile işlenir; sayfa yalnız kendi örnek tablolarını indirebilir.', format: 'CSV biçimi', code: 'Kaynak kodu',
+    by: 'Geliştiren:', foot: 'Dosyalar bu cihazda, Rust/WebAssembly ile işlenir; sayfa yalnız kendi örnek tablolarını indirebilir.', format: 'CSV biçimi', code: 'Kaynak kodu',
     loaded: (n, r, k) => `${n}: ${r} satır, ${k} kural`, badFile: 'Tablo okunamadı', tooBig: 'Dosya 2 MiB sınırını aşıyor.',
     uploaded: 'Yüklenen', rowsN: 'satır', keysN: 'kural', eventsN: 'bilgi günü', engineFail: 'Rust motoru yüklenemedi',
   },
@@ -57,7 +57,7 @@ const T = {
     verdict: { selected: 'selected', not_yet_known: 'not yet known on the knowledge date', no_longer_known: 'superseded before the knowledge date', not_yet_effective: 'not yet effective on the date', no_longer_effective: 'no longer effective on the date' },
     mapTitle: 'Time map', mapSub: 'Each rectangle is one row: across, the period it applies to; up, the period it was known in that form. Click the map to pick both dates at once.',
     lgCur: 'still known today', lgOld: 'superseded later', lgAns: 'answer at the chosen dates', axV: 'effective date →', axK: 'knowledge date →', todayLine: 'today',
-    chartTitle: 'Value by effective date', chartSub: (kn) => `Values as known on ${kn} against values known today. Amber bands mark periods that changed afterwards.`,
+    chartTitle: 'Value by effective date', chartSub: (kn) => `Values as known on ${kn} against values known today. Red bands mark periods that changed afterwards.`,
     lgThen: (kn) => `as known on ${kn}`, lgNow: 'known today', lgGap: 'changed later', notNumeric: 'This rule\'s values are not numbers; see its rows instead.',
     cmpLead: 'Every rule whose value or unit differs between two (effective, knowledge) date pairs. Comparing one effective date at two knowledge dates shows the corrections made in between.',
     a: 'A', b: 'B', run: 'Compare', presetFix: 'Corrections: known → today', presetPeriod: 'Period change: previous day → this day',
@@ -74,7 +74,7 @@ const T = {
     rowsThis: 'Selected rule', rowsAll: 'All rules', state: 'State', cur: 'Current', old: 'Superseded', ans: 'Answer', value: 'Value', unit: 'Unit',
     sqlLead: 'Move the table into a database under the same contract: CREATE TABLE and INSERTs. The query below makes the database answer the same as-of question the same way.',
     dialect: 'Dialect', table: 'Table name', enforce: 'Let the database reject overlaps (btree_gist)', download: 'Download', asofQuery: 'As-of query',
-    foot: 'Files are processed on this device with Rust/WebAssembly; the page can fetch only its own example tables.', format: 'CSV contract', code: 'Source code',
+    by: 'Built by', foot: 'Files are processed on this device with Rust/WebAssembly; the page can fetch only its own example tables.', format: 'CSV contract', code: 'Source code',
     loaded: (n, r, k) => `${n}: ${r} rows, ${k} rules`, badFile: 'Could not read the table', tooBig: 'The file is over the 2 MiB limit.',
     uploaded: 'Loaded', rowsN: 'rows', keysN: 'rules', eventsN: 'knowledge days', engineFail: 'The Rust engine could not be loaded',
   },
@@ -190,7 +190,7 @@ function chrome() {
   sel.innerHTML = Object.entries(DATASETS).map(([id, d]) => `<option value="${id}">${esc(d.name[lang === 'tr' ? 0 : 1])}</option>`).join('')
     + (S.ds === 'upload' ? `<option value="upload">${esc(t().uploaded)}: ${esc(S.name)}</option>` : '');
   sel.value = S.ds;
-  $('foot').innerHTML = `<span>asof-contract <span class="mono" id="ver"></span></span><span>${esc(t().foot)}</span><a href="https://github.com/onerkoray/asof-contract#csv-contract">${esc(t().format)}</a><a href="https://github.com/onerkoray/asof-contract">${esc(t().code)}</a><span>Apache-2.0</span>`;
+  $('foot').innerHTML = `<span class="by">${esc(t().by)} <a href="https://korayoner.dev/koray-oner/">Koray Öner</a></span><span>asof-contract <span class="mono" id="ver"></span></span><span>${esc(t().foot)}</span><a href="https://github.com/onerkoray/asof-contract#csv-contract">${esc(t().format)}</a><a href="https://github.com/onerkoray/asof-contract">${esc(t().code)}</a><span>Apache-2.0</span>`;
   try { $('ver').textContent = version(); } catch { /* not loaded yet */ }
 }
 
@@ -336,7 +336,7 @@ function renderMap() {
       <div class="legend"><span><i class="cur"></i>${L.lgCur}</span><span><i class="old"></i>${L.lgOld}</span><span><i class="ans"></i>${L.lgAns}</span></div>
       <div id="map-host"></div></div>
     <div class="card"><div class="card-head"><div><h3>${L.chartTitle}</h3><p class="sub">${L.chartSub(S.known)}</p></div></div>
-      <div class="legend"><span><i class="line" style="background:var(--known)"></i>${L.lgThen(S.known)}</span><span><i class="line" style="background:repeating-linear-gradient(90deg,var(--muted) 0 5px,transparent 5px 9px)"></i>${L.lgNow}</span><span><i style="background:var(--chg-bg)"></i>${L.lgGap}</span></div>
+      <div class="legend"><span><i class="line" style="background:var(--known)"></i>${L.lgThen(S.known)}</span><span><i class="line" style="background:repeating-linear-gradient(90deg,var(--muted) 0 5px,transparent 5px 9px)"></i>${L.lgNow}</span><span><i style="background:var(--drift-bg)"></i>${L.lgGap}</span></div>
       <div id="chart-host"></div></div>`;
   drawMap($('map-host'), k);
   drawChart($('chart-host'), k);
