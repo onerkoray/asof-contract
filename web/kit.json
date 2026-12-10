@@ -6,6 +6,7 @@
   "note": "asof-contract <span class=\"mono\" id=\"ver\"></span> · <span data-i18n=\"foot\">Files are processed on this device with Rust/WebAssembly; the page can fetch only its own example tables.</span> <a href=\"https://github.com/onerkoray/asof-contract#csv-contract\" data-i18n=\"format\">CSV contract</a>",
   "repo": "onerkoray/asof-contract",
   "licence": "Apache-2.0",
+  "logo": "../brand/logo.svg",
   "i18n": {
     "tagline": "tagline",
     "built_by": "by",
