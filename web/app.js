@@ -40,7 +40,7 @@ const T = {
     rowsThis: 'Seçili kural', rowsAll: 'Tüm kurallar', state: 'Durum', cur: 'Güncel', old: 'Eskimiş', ans: 'Cevap', value: 'Değer', unit: 'Birim',
     sqlLead: 'Tabloyu bir veritabanına aynı sözleşmeyle taşıyın: CREATE TABLE ve INSERT\'ler. Altındaki sorgu, veritabanının da aynı as-of sorusunu aynı biçimde cevaplamasını sağlar.',
     dialect: 'Lehçe', table: 'Tablo adı', enforce: 'Çakışmayı veritabanı reddetsin (btree_gist)', download: 'İndir', asofQuery: 'As-of sorgusu',
-    by: 'Geliştiren:', foot: 'Dosyalar bu cihazda, Rust/WebAssembly ile işlenir; sayfa yalnız kendi örnek tablolarını indirebilir.', format: 'CSV biçimi', code: 'Kaynak kodu',
+    by: 'Geliştiren:', foot: 'Dosyalar bu cihazda, Rust/WebAssembly ile işlenir; sayfa yalnız kendi örnek tablolarını indirebilir.', format: 'CSV biçimi', code: 'Kaynak kodu', projects: 'Diğer projeler',
     loaded: (n, r, k) => `${n}: ${r} satır, ${k} kural`, badFile: 'Tablo okunamadı', tooBig: 'Dosya 2 MiB sınırını aşıyor.',
     uploaded: 'Yüklenen', rowsN: 'satır', keysN: 'kural', eventsN: 'bilgi günü', engineFail: 'Rust motoru yüklenemedi',
   },
@@ -74,7 +74,7 @@ const T = {
     rowsThis: 'Selected rule', rowsAll: 'All rules', state: 'State', cur: 'Current', old: 'Superseded', ans: 'Answer', value: 'Value', unit: 'Unit',
     sqlLead: 'Move the table into a database under the same contract: CREATE TABLE and INSERTs. The query below makes the database answer the same as-of question the same way.',
     dialect: 'Dialect', table: 'Table name', enforce: 'Let the database reject overlaps (btree_gist)', download: 'Download', asofQuery: 'As-of query',
-    by: 'Built by', foot: 'Files are processed on this device with Rust/WebAssembly; the page can fetch only its own example tables.', format: 'CSV contract', code: 'Source code',
+    by: 'Built by', foot: 'Files are processed on this device with Rust/WebAssembly; the page can fetch only its own example tables.', format: 'CSV contract', code: 'Source code', projects: 'More projects',
     loaded: (n, r, k) => `${n}: ${r} rows, ${k} rules`, badFile: 'Could not read the table', tooBig: 'The file is over the 2 MiB limit.',
     uploaded: 'Loaded', rowsN: 'rows', keysN: 'rules', eventsN: 'knowledge days', engineFail: 'The Rust engine could not be loaded',
   },
@@ -180,7 +180,7 @@ function readHash() { const p = new URLSearchParams(location.hash.slice(1)); ret
 // ---------------------------------------------------------------- chrome
 function chrome() {
   document.documentElement.lang = lang;
-  $('tagline').textContent = t().tagline;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t()[el.dataset.i18n] ?? el.textContent;
   $('lbl-on').textContent = t().on; $('lbl-known').textContent = t().known; $('today').textContent = t().today;
   $('q').placeholder = t().search; $('keys-title').textContent = t().keys;
   $('upload-btn').title = t().upload; $('drop-text').textContent = t().drop;
@@ -190,7 +190,6 @@ function chrome() {
   sel.innerHTML = Object.entries(DATASETS).map(([id, d]) => `<option value="${id}">${esc(d.name[lang === 'tr' ? 0 : 1])}</option>`).join('')
     + (S.ds === 'upload' ? `<option value="upload">${esc(t().uploaded)}: ${esc(S.name)}</option>` : '');
   sel.value = S.ds;
-  $('foot').innerHTML = `<span class="by">${esc(t().by)} <a href="https://korayoner.dev/koray-oner/">Koray Öner</a></span><span>asof-contract <span class="mono" id="ver"></span></span><span>${esc(t().foot)}</span><a href="https://github.com/onerkoray/asof-contract#csv-contract">${esc(t().format)}</a><a href="https://github.com/onerkoray/asof-contract">${esc(t().code)}</a><span>Apache-2.0</span>`;
   try { $('ver').textContent = version(); } catch { /* not loaded yet */ }
 }
 

@@ -50,7 +50,7 @@ jobs:
         id: package
         run: |
           mkdir -p site/examples
-          cp -r web/index.html web/style.css web/app.js web/theme.js web/fonts site/
+          cp -r web/index.html web/kit.css web/favicon.svg web/favicon.ico web/favicon-96.png web/apple-touch-icon.png web/og.png web/style.css web/app.js web/theme.js web/fonts site/
           cp -r web/pkg site/
           cp examples/*.csv site/examples/
           echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"

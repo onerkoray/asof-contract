@@ -1,5 +1,8 @@
 # asof-contract
 
+<!-- project-logo -->
+<img src="brand/logo.svg" alt="asof logo" width="72">
+
 [![CI](https://github.com/onerkoray/asof-contract/actions/workflows/ci.yml/badge.svg)](https://github.com/onerkoray/asof-contract/actions/workflows/ci.yml)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17739/badge)](https://www.bestpractices.dev/en/projects/17739/passing)
 
