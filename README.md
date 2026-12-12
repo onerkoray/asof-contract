@@ -4,6 +4,7 @@
 <img src="brand/logo.svg" alt="asof logo" width="72">
 
 [![CI](https://github.com/onerkoray/asof-contract/actions/workflows/ci.yml/badge.svg)](https://github.com/onerkoray/asof-contract/actions/workflows/ci.yml)
+[![asof-contract on crates.io](https://img.shields.io/crates/v/asof-contract)](https://crates.io/crates/asof-contract)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17739/badge)](https://www.bestpractices.dev/en/projects/17739/passing)
 
 Test effective-dated rules and retroactive corrections in CI. The offline Rust
@@ -27,13 +28,18 @@ your own CSV on the page; it is read on your device and not uploaded.
 
 ## Quick start
 
-[Download v0.3.0](https://github.com/onerkoray/asof-contract/releases/tag/v0.3.0) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
+[Download a prebuilt release](https://github.com/onerkoray/asof-contract/releases/latest) and verify the archive with the listed SHA-256 checksum. See [safe use](SECURITY.md#security-design-and-safe-use) before using untrusted or confidential CSV inputs.
 
-With Rust 1.89 or later, run from a checkout:
+Install from crates.io with Rust 1.89 or later.
 
 ```sh
-cargo install --path . --locked
+cargo install --locked asof-contract --version 0.4.0
+asof-contract --version
+```
 
+Run these examples from the repository root.
+
+```sh
 asof-contract check examples/bordro-2023.csv --cover-from 2023-01-01 --cover-until 2024-01-01 --known-on 2026-12-08
 asof-contract get examples/bordro-2023.csv --key severance-ceiling --on 2023-07-01 --known-on 2026-12-08
 asof-contract diff examples/bordro-2023.csv --before 2023-06-30 --after 2023-07-01 --known-on 2026-12-08
