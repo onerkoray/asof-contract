@@ -8,9 +8,8 @@ use proptest::prelude::*;
 
 /// Day number `n` after 2020-01-01.
 fn day(n: u32) -> Day {
-    let base = chrono::NaiveDate::from_ymd_opt(2020, 1, 1).expect("date");
-    (base + chrono::Days::new(u64::from(n)))
-        .format("%Y-%m-%d")
+    let base = time::Date::from_calendar_date(2020, time::Month::January, 1).expect("date");
+    (base + time::Duration::days(i64::from(n)))
         .to_string()
         .parse()
         .expect("valid day")
