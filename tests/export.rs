@@ -4,9 +4,8 @@ use asof_contract::export::{self, Dialect, Options};
 use asof_contract::time_rules::{Catalog, Day};
 
 fn day(n: u32) -> Day {
-    let base = chrono::NaiveDate::from_ymd_opt(2022, 6, 1).expect("date");
-    (base + chrono::Days::new(u64::from(n)))
-        .format("%Y-%m-%d")
+    let base = time::Date::from_calendar_date(2022, time::Month::June, 1).expect("date");
+    (base + time::Duration::days(i64::from(n)))
         .to_string()
         .parse()
         .expect("day")

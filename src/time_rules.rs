@@ -1,11 +1,11 @@
 use std::{collections::BTreeMap, fmt, path::Path, str::FromStr};
 
-use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
+use time::{Date, Month};
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
-pub struct Day(NaiveDate);
+pub struct Day(Date);
 
 impl FromStr for Day {
     type Err = String;
@@ -25,7 +25,14 @@ impl FromStr for Day {
         {
             return Err(invalid());
         }
-        NaiveDate::parse_from_str(value, "%Y-%m-%d")
+        let year = value[..4].parse().map_err(|_| invalid())?;
+        let month = value[5..7]
+            .parse::<u8>()
+            .ok()
+            .and_then(|m| Month::try_from(m).ok())
+            .ok_or_else(invalid)?;
+        let day = value[8..].parse().map_err(|_| invalid())?;
+        Date::from_calendar_date(year, month, day)
             .map(Self)
             .map_err(|_| invalid())
     }
@@ -48,13 +55,19 @@ impl From<Day> for String {
 impl Day {
     /// Days from `self` to `later` (negative when `later` is earlier).
     pub fn days_until(self, later: Day) -> i64 {
-        (later.0 - self.0).num_days()
+        (later.0 - self.0).whole_days()
     }
 }
 
 impl fmt::Display for Day {
     fn fmt(&self, output: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(output, "{}", self.0.format("%Y-%m-%d"))
+        write!(
+            output,
+            "{:04}-{:02}-{:02}",
+            self.0.year(),
+            u8::from(self.0.month()),
+            self.0.day()
+        )
     }
 }
 
