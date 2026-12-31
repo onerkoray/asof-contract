@@ -7,6 +7,8 @@
 [![asof-contract on crates.io](https://img.shields.io/crates/v/asof-contract)](https://crates.io/crates/asof-contract)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17739/badge)](https://www.bestpractices.dev/en/projects/17739/passing)
 
+[Cite v0.4.0](CITATION.cff) · [DOI 10.5281/zenodo.25832402](https://doi.org/10.5281/zenodo.25832402)
+
 Test effective-dated rules and retroactive corrections in CI. The offline Rust
 CLI answers which value was effective on one day, using the information
 available on another day. It works with parameter tables for payroll,

@@ -3,7 +3,7 @@
   "title": "asof · effective-dated rules, as they were known",
   "description": "Ask a rule table which value applied on one day, as it was known on another. Bitemporal map, comparisons, history guard, lint and SQL export, in the browser with the asof-contract Rust engine.",
   "tagline": "effective-dated rules, as they were known",
-  "note": "asof-contract <span class=\"mono\" id=\"ver\"></span> · <span data-i18n=\"foot\">Files are processed on this device with Rust/WebAssembly; the page can fetch only its own example tables.</span> <a href=\"https://github.com/onerkoray/asof-contract#csv-contract\" data-i18n=\"format\">CSV contract</a>",
+  "note": "asof-contract <span class=\"mono\" id=\"ver\"></span> · <span data-i18n=\"foot\">Files are processed on this device with Rust/WebAssembly; the page can fetch only its own example tables.</span> <a href=\"https://github.com/onerkoray/asof-contract#csv-contract\" data-i18n=\"format\">CSV contract</a> · <a href=\"https://doi.org/10.5281/zenodo.25832402\" rel=\"noreferrer\">Cite v0.4.0 (DOI)</a>",
   "repo": "onerkoray/asof-contract",
   "licence": "Apache-2.0",
   "logo": "../brand/logo.svg",

@@ -6,6 +6,10 @@ authors:
   - family-names: "Öner"
     given-names: "Koray"
     orcid: "https://orcid.org/0009-0005-8730-3577"
+doi: "10.5281/zenodo.25832402"
+version: "0.4.0"
+date-released: "2026-12-09"
+commit: "b925add69e01493d5ef3c142b3526b9700f10b69"
 repository-code: "https://github.com/onerkoray/asof-contract"
 url: "https://asof.korayoner.dev/"
 license: Apache-2.0
